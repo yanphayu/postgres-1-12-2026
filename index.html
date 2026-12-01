@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="km" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PostgreSQL & MySQL Masterclass - វគ្គសិក្សាស៊ីជម្រៅជាភាសាខ្មែរ (១៣៦ មេរៀន)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Google Sans, Noto Sans Khmer & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- SQL.js (In-Browser SQL Engine) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"KhmerGoogleSans"', '"Google Sans"', '"Noto Sans Khmer"', '"JetBrainsMono NF"', '"JetBrains Mono"', 'monospace', 'sans-serif'],
+            mono: ['"JetBrainsMono NF"', '"JetBrains Mono"', '"KhmerGoogleSans"', '"Google Sans"', '"Noto Sans Khmer"', 'monospace'],
+          },
+          colors: {
+            pg: {
+              DEFAULT: '#336791',
+              light: '#4a89bd',
+              dark: '#224663'
+            },
+            mysql: {
+              DEFAULT: '#00758F',
+              accent: '#F29111'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Khmer Unicode-Range Font Mapping: strictly uses Google Sans / Noto Sans Khmer for Khmer script */
+    @font-face {
+      font-family: 'KhmerGoogleSans';
+      src: local('Google Sans'), local('Noto Sans Khmer');
+      unicode-range: U+1780-17FF, U+19E0-19FF;
+      font-style: normal;
+      font-weight: 300 600;
+    }
+
+    /* English/Latin/Numbers Font Mapping: strictly uses JetBrainsMono NF / JetBrains Mono */
+    @font-face {
+      font-family: 'EnglishJetBrains';
+      src: local('JetBrainsMono NF'), local('JetBrainsMono Nerd Font'), local('JetBrains Mono');
+      unicode-range: U+0000-00FF, U+0100-024F, U+2000-206F, U+2190-21FF;
+      font-style: normal;
+      font-weight: 300 600;
+    }
+
+    body {
+      font-family: 'KhmerGoogleSans', 'EnglishJetBrains', 'Google Sans', 'Noto Sans Khmer', 'JetBrainsMono NF', 'JetBrains Mono', monospace, sans-serif;
+      font-weight: 400;
+      line-height: 1.75;
+    }
+
+    code, pre, textarea.code-editor, input, button, select {
+      font-family: 'EnglishJetBrains', 'KhmerGoogleSans', 'JetBrainsMono NF', 'JetBrains Mono', 'Google Sans', 'Noto Sans Khmer', monospace;
+      font-weight: 400;
+      line-height: 1.6;
+    }
+
+    /* Lighter, cleaner emphasis for inline bold tags */
+    strong, b {
+      font-weight: 500;
+      color: #0284c7;
+    }
+    .dark strong, .dark b {
+      color: #7dd3fc;
+    }
+
+    /* Remove ALL italic styles globally */
+    *, *::before, *::after, em, i, cite, dfn, var {
+      font-style: normal !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+    /* SQL Syntax Highlighting (Lighter weight, No Italic) */
+    .sql-kw { color: #60a5fa; font-weight: 500; }
+    .sql-fn { color: #c084fc; font-weight: 400; }
+    .sql-str { color: #34d399; font-weight: 400; }
+    .sql-num { color: #fbbf24; font-weight: 400; }
+    .sql-cmt { color: #94a3b8; font-weight: 400; font-style: normal; }
+    .sql-type { color: #f472b6; font-weight: 400; }
+  </style>
+</head>
+<body class="h-[100dvh] overflow-hidden flex flex-col font-normal bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-pg selection:text-white">
+
+  <!-- Top Navigation Bar (Full Responsive Desktop & Mobile) -->
+  <header class="shrink-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
+    <div class="w-full flex items-center justify-between gap-3 px-3 sm:px-5 h-16">
+      
+      <!-- Left: Sidebar Toggle + Brand -->
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <button id="sidebarToggleBtn" class="shrink-0 p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition" aria-label="បិទ/បើកម៉ឺនុយមេរៀន" title="បិទ/បើករបារមេរៀន">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-pg to-indigo-600 flex items-center justify-center text-white font-medium shadow-md shadow-pg/20">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-base lg:text-lg font-semibold tracking-tight text-slate-900 dark:text-white truncate">
+                PostgreSQL <span class="text-pg-light">&</span> MySQL
+              </h1>
+              <span class="hidden sm:inline-flex shrink-0 text-[11px] font-normal px-2 py-0.5 rounded-full bg-pg/15 text-pg-light border border-pg/30">១៣៦ មេរៀន</span>
+            </div>
+            <p class="hidden xl:block text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">វគ្គសិក្សាប្រៀបធៀប និងអនុវត្តស៊ីជម្រៅជាភាសាខ្មែរ</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Desktop Active Lesson Breadcrumb & Quick Search Trigger -->
+      <div class="hidden lg:flex items-center gap-2.5 min-w-0 max-w-md xl:max-w-lg flex-1 justify-center">
+        <button id="quickSearchFocusBtn" class="w-full flex items-center justify-between gap-3 px-3.5 py-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 hover:border-pg/50 text-xs text-slate-500 dark:text-slate-400 transition">
+          <span class="flex items-center gap-2 truncate">
+            <svg class="w-3.5 h-3.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <span id="navBreadcrumbText" class="truncate text-slate-700 dark:text-slate-300">01. Introduction</span>
+          </span>
+          <kbd class="shrink-0 px-1.5 py-0.5 text-[10px] rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-400">Ctrl K</kbd>
+        </button>
+      </div>
+
+      <!-- Right: Action Controls (Zero Clipping) -->
+      <div class="shrink-0 flex items-center gap-2 sm:gap-2.5">
+        <!-- Quick Compare Modal Button -->
+        <button id="openCompareModalBtn" class="shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span class="hidden xl:inline">តារាងប្រៀបធៀប MySQL vs PG</span>
+          <span class="hidden sm:inline xl:hidden">ប្រៀបធៀប</span>
+        </button>
+
+        <!-- Progress Pill -->
+        <div class="hidden md:flex shrink-0 items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+          <span class="text-slate-500 dark:text-slate-400">វឌ្ឍនភាព:</span>
+          <span id="headerProgressText" class="font-medium text-emerald-600 dark:text-emerald-400">0 / 136</span>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button id="themeToggleBtn" class="shrink-0 p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700 transition" title="ប្តូរពណ៌ផ្ទៃ">
+          <svg id="sunIcon" class="w-4 h-4 sm:w-5 sm:h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="moonIcon" class="w-4 h-4 sm:w-5 sm:h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+    <!-- Mobile Top Thin Progress Bar -->
+    <div class="md:hidden w-full h-1 bg-slate-200 dark:bg-slate-800">
+      <div id="mobileTopProgressBar" class="h-full bg-gradient-to-r from-pg to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Shell (App-like Independent Scrolling) -->
+  <div class="flex-1 flex min-h-0 overflow-hidden relative">
+
+    <!-- Sidebar Backdrop (Mobile & Tablet < 1024px) -->
+    <div id="sidebarBackdrop" class="fixed inset-0 top-16 bg-slate-950/60 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+    <!-- Left Sidebar: 13 Parts & 136 Topics Roadmap (Collapsible on Desktop & Drawer on Mobile) -->
+    <aside id="sidebar" class="fixed lg:static top-16 bottom-0 left-0 z-30 w-80 shrink-0 h-[calc(100dvh-4rem)] lg:h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-all duration-200 ease-in-out overflow-hidden">
+      <div class="w-80 h-full flex flex-col">
+        <!-- Sidebar Search & Progress -->
+        <div class="shrink-0 p-3.5 border-b border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="relative">
+            <input type="text" id="topicSearchInput" placeholder="ស្វែងរកមេរៀន (ឧ. JOIN, JSONB, 01)..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-pg text-slate-900 dark:text-slate-100 placeholder-slate-400" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <!-- Progress Bar -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-500 dark:text-slate-400">វឌ្ឍនភាពសិក្សាសរុប</span>
+              <span id="sidebarProgressPct" class="font-medium text-pg-light">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div id="sidebarProgressBar" class="h-full bg-gradient-to-r from-pg to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Roadmap Tree Container -->
+        <nav id="roadmapNav" class="flex-1 overflow-y-auto p-2.5 space-y-2">
+          <!-- Dynamically populated with 13 Parts & 136 Lessons -->
+        </nav>
+
+        <!-- Reset Progress Footer -->
+        <div class="shrink-0 p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+          <span>PostgreSQL 17+ / MySQL 8+</span>
+          <button id="resetProgressBtn" class="text-rose-500 hover:underline">កំណត់វឌ្ឍនភាពឡើងវិញ</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Lesson Content Scroll Container -->
+    <main id="mainScrollArea" class="flex-1 min-w-0 h-full overflow-y-auto scroll-smooth">
+      <div id="lessonContainer" class="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-6 lg:py-8 pb-24 transition-all duration-200">
+        
+        <!-- Lesson Header Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="lessonPartBadge" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-pg/15 text-pg-light border border-pg/30">Part 1: PostgreSQL Fundamentals</span>
+              <span id="lessonNumberBadge" class="px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">#01 / 136</span>
+            </div>
+            <div id="lessonStatusBadge" class="flex items-center gap-1.5 text-xs font-normal px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+              <span>មិនទាន់បញ្ចប់</span>
+            </div>
+          </div>
+          <h2 id="lessonTitle" class="text-xl sm:text-2xl lg:text-3xl font-semibold text-slate-900 dark:text-white mb-2">01. Introduction (សេចក្តីផ្តើម)</h2>
+          <p id="lessonSubtitle" class="text-sm sm:text-base font-normal text-slate-600 dark:text-slate-400">PostgreSQL concepts, Database, Table, Row, Column</p>
+
+          <!-- 6-Step Quick Navigation Pills -->
+          <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
+            <a href="#step-1" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 transition">១. គោលគំនិត (Concept)</a>
+            <a href="#step-2" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition">២. MySQL Syntax</a>
+            <a href="#step-3" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400 hover:bg-sky-500/20 transition">៣. PostgreSQL Syntax</a>
+            <a href="#step-4" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20 transition">៤. ភាពខុសគ្នា</a>
+            <a href="#step-5" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition">៥. អនុវត្ត SQL</a>
+            <a href="#step-6" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition">៦. លំហាត់សាកល្បង</a>
+          </div>
+        </div>
+
+        <!-- STEP 1: Concept Explanation in Khmer -->
+        <section id="step-1" class="scroll-mt-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm mb-6">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="shrink-0 w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 font-medium flex items-center justify-center text-sm">១</span>
+            <h3 class="text-lg sm:text-xl font-medium text-slate-900 dark:text-white">ពន្យល់ Concept (គោលគំនិត) ជាភាសាខ្មែរ</h3>
+          </div>
+          <div id="step1Content" class="space-y-4 font-normal text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+            <!-- Populated dynamically -->
+          </div>
+        </section>
+
+        <!-- STEP 2 & 3: MySQL & PostgreSQL Syntax Side-by-Side on Desktop (lg:grid-cols-2 with min-w-0) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <!-- STEP 2: MySQL Syntax -->
+          <section id="step-2" class="min-w-0 scroll-mt-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="shrink-0 w-8 h-8 rounded-xl bg-amber-500/15 text-amber-500 font-medium flex items-center justify-center text-sm">២</span>
+                <div class="min-w-0">
+                  <h3 class="text-base sm:text-lg font-medium text-slate-900 dark:text-white truncate">MySQL Syntax</h3>
+                  <span class="block text-xs text-amber-600 dark:text-amber-400 font-normal truncate">MySQL 8.0+ Standard</span>
+                </div>
+              </div>
+              <button onclick="copyCode('mysqlCodeRaw', this)" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <span>ចម្លង</span>
+              </button>
+            </div>
+            <div class="relative flex-1 min-w-0 bg-slate-950 rounded-xl p-4 overflow-x-auto border border-slate-800">
+              <pre class="m-0"><code id="mysqlCodeDisplay" class="font-normal text-xs sm:text-sm text-slate-200"></code></pre>
+              <textarea id="mysqlCodeRaw" class="hidden" readonly></textarea>
+            </div>
+          </section>
+
+          <!-- STEP 3: PostgreSQL Syntax -->
+          <section id="step-3" class="min-w-0 scroll-mt-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="shrink-0 w-8 h-8 rounded-xl bg-sky-500/15 text-sky-500 font-medium flex items-center justify-center text-sm">៣</span>
+                <div class="min-w-0">
+                  <h3 class="text-base sm:text-lg font-medium text-slate-900 dark:text-white truncate">PostgreSQL Syntax</h3>
+                  <span class="block text-xs text-sky-600 dark:text-sky-400 font-normal truncate">PostgreSQL 16/17+ Standard</span>
+                </div>
+              </div>
+              <div class="shrink-0 flex items-center gap-1.5">
+                <button onclick="loadPgToSandbox()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition">
+                  សាកល្បង ▶
+                </button>
+                <button onclick="copyCode('pgCodeRaw', this)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                  <span>ចម្លង</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative flex-1 min-w-0 bg-slate-950 rounded-xl p-4 overflow-x-auto border border-slate-800">
+              <pre class="m-0"><code id="pgCodeDisplay" class="font-normal text-xs sm:text-sm text-slate-200"></code></pre>
+              <textarea id="pgCodeRaw" class="hidden" readonly></textarea>
+            </div>
+          </section>
+        </div>
+
+        <!-- STEP 4: Key Differences Explanation -->
+        <section id="step-4" class="scroll-mt-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm mb-6">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="shrink-0 w-8 h-8 rounded-xl bg-purple-500/15 text-purple-500 font-medium flex items-center justify-center text-sm">៤</span>
+            <h3 class="text-lg sm:text-xl font-medium text-slate-900 dark:text-white">ពន្យល់ភាពខុសគ្នា (MySQL vs PostgreSQL)</h3>
+          </div>
+          <div id="step4Content" class="space-y-4 font-normal text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+            <!-- Populated dynamically -->
+          </div>
+        </section>
+
+        <!-- STEP 5: Interactive SQL Practice Sandbox -->
+        <section id="step-5" class="min-w-0 scroll-mt-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="shrink-0 w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 font-medium flex items-center justify-center text-sm">៥</span>
+              <div class="min-w-0">
+                <h3 class="text-lg sm:text-xl font-medium text-slate-900 dark:text-white">អនុវត្ត SQL ផ្ទាល់ (Interactive SQL Sandbox)</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                  តារាងគំរូដែលមានស្រាប់៖
+                  <span class="inline-flex flex-wrap gap-1 mt-0.5">
+                    <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-pg-light font-medium">departments</code>
+                    <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-pg-light font-medium">employees</code>
+                    <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-pg-light font-medium">products</code>
+                    <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-pg-light font-medium">orders</code>
+                  </span>
+                </p>
+              </div>
+            </div>
+            <div class="shrink-0 flex flex-wrap items-center gap-2">
+              <button onclick="resetSandboxDB()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                ស្តារទិន្នន័យដើម
+              </button>
+              <button onclick="showSchemaHint()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500/20 transition">
+                មើលរចនាសម្ព័ន្ធតារាង
+              </button>
+            </div>
+          </div>
+
+          <!-- Practice Instruction -->
+          <div id="practicePromptBox" class="mb-3 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs sm:text-sm text-emerald-800 dark:text-emerald-300">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- SQL Editor -->
+          <div class="rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-950">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900 border-b border-slate-800 text-xs text-slate-400">
+              <span>SQL Query Editor (គាំទ្រ SQL Queries ផ្ទាល់ក្នុង Browser)</span>
+              <button onclick="runSandboxSQL()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium shadow-sm transition flex items-center gap-1.5">
+                <span>ដំណើរការ SQL (Run)</span>
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg>
+              </button>
+            </div>
+            <textarea id="sqlSandboxEditor" rows="6" spellcheck="false" class="code-editor font-normal w-full p-4 bg-slate-950 text-emerald-300 text-xs sm:text-sm focus:outline-none resize-y" placeholder="សរសេរកូដ SQL របស់អ្នកនៅទីនេះ..."></textarea>
+          </div>
+
+          <!-- SQL Execution Output -->
+          <div id="sqlOutputContainer" class="mt-4 min-w-0">
+            <div class="text-xs text-slate-500 dark:text-slate-400">ចុចប៊ូតុង "ដំណើរការ SQL (Run)" ដើម្បីមើលលទ្ធផល...</div>
+          </div>
+        </section>
+
+        <!-- STEP 6: Interactive Quiz Before Next Lesson -->
+        <section id="step-6" class="scroll-mt-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm mb-8">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="shrink-0 w-8 h-8 rounded-xl bg-rose-500/15 text-rose-500 font-medium flex items-center justify-center text-sm">៦</span>
+            <div>
+              <h3 class="text-lg sm:text-xl font-medium text-slate-900 dark:text-white">លំហាត់សាកល្បងមុនទៅមេរៀនបន្ទាប់</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">ឆ្លើយសំណួរខាងក្រោមឱ្យបានត្រឹមត្រូវ ដើម្បីកត់ត្រាថាអ្នកបានបញ្ចប់មេរៀននេះ!</p>
+            </div>
+          </div>
+
+          <div id="quizContainer" class="space-y-4">
+            <!-- Populated dynamically -->
+          </div>
+        </section>
+
+        <!-- Bottom Lesson Navigation (Prev / Next) -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button id="prevLessonBtn" onclick="navigateLesson(-1)" class="flex items-center gap-2 px-4 py-2.5 sm:py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-pg text-xs sm:text-sm font-medium transition disabled:opacity-40 disabled:pointer-events-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            <span>មេរៀនមុន</span>
+          </button>
+
+          <button id="markCompleteManualBtn" onclick="toggleCurrentLessonComplete()" class="px-4 py-2.5 sm:py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-500 text-xs sm:text-sm font-medium transition">
+            ✓ គូសចំណាំថាបានរៀនរួច
+          </button>
+
+          <button id="nextLessonBtn" onclick="navigateLesson(1)" class="flex items-center gap-2 px-5 py-2.5 sm:py-3 rounded-xl bg-pg hover:bg-pg-light text-white text-xs sm:text-sm font-medium shadow-md shadow-pg/25 transition disabled:opacity-40 disabled:pointer-events-none">
+            <span>មេរៀនបន្ទាប់</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MySQL vs PostgreSQL Master Reference Modal -->
+  <div id="compareModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between p-5 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h3 class="text-lg font-medium text-slate-900 dark:text-white">តារាងប្រៀបធៀបសំខាន់ៗ៖ MySQL vs PostgreSQL</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">ចំណុចខុសគ្នាស្នូលដែលអ្នកអភិវឌ្ឍន៍ត្រូវដឹងជាប្រចាំ</p>
+        </div>
+        <button id="closeCompareModalBtn" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto">
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200">
+                <th class="p-3 font-medium border-b border-slate-200 dark:border-slate-700">លក្ខណៈពិសេស (Feature)</th>
+                <th class="p-3 font-medium border-b border-slate-200 dark:border-slate-700 text-amber-600 dark:text-amber-400">MySQL</th>
+                <th class="p-3 font-medium border-b border-slate-200 dark:border-slate-700 text-sky-600 dark:text-sky-400">PostgreSQL</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+              <tr>
+                <td class="p-3 font-medium">Auto Increment (លេខកើនស្វ័យប្រវត្តិ)</td>
+                <td class="p-3 font-mono text-xs">AUTO_INCREMENT</td>
+                <td class="p-3 font-mono text-xs text-emerald-500">GENERATED AS IDENTITY</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-medium">Return inserted row (ទាញទិន្នន័យទើបបញ្ចូលភ្លាម)</td>
+                <td class="p-3 text-slate-500">ប្រើ LAST_INSERT_ID() ឬ SELECT ម្តងទៀត</td>
+                <td class="p-3 font-mono text-xs text-emerald-500">RETURNING * / RETURNING id</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-medium">Case-insensitive LIKE (ស្វែងរកមិនប្រកាន់អក្សរតូចធំ)</td>
+                <td class="p-3 font-mono text-xs">LIKE (អាស្រ័យលើ Collation)</td>
+                <td class="p-3 font-mono text-xs text-emerald-500">ILIKE</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-medium">Full Outer Join</td>
+                <td class="p-3 text-rose-500">មិនមានផ្ទាល់ (ត្រូវប្រើ LEFT + UNION + RIGHT)</td>
+                <td class="p-3 font-mono text-xs text-emerald-500">FULL OUTER JOIN</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-medium">JSON Support</td>
+                <td class="p-3 font-mono text-xs">JSON</td>
+                <td class="p-3 font-mono text-xs text-emerald-500">JSON / JSONB (Binary លឿនជាង & មាន GIN Index)</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-medium">Boolean Type</td>
+                <td class="p-3 font-mono text-xs">BOOLEAN (គ្រាន់តែជា alias របស់ TINYINT(1))</td>
+                <td class="p-3 font-mono text-xs text-emerald-500">BOOLEAN ពិតប្រាកដ (TRUE / FALSE / NULL)</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-medium">Upsert (Insert ឬ Update បើជាន់ Key)</td>
+                <td class="p-3 font-mono text-xs">ON DUPLICATE KEY UPDATE</td>
+                <td class="p-3 font-mono text-xs text-emerald-500">ON CONFLICT (...) DO UPDATE</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-medium">String Concatenation (តភ្ជាប់អក្សរ)</td>
+                <td class="p-3 font-mono text-xs">CONCAT(a, b)</td>
+                <td class="p-3 font-mono text-xs text-emerald-500">a || b ឬ CONCAT(a, b)</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-medium">Type Casting (បម្លែងប្រភេទទិន្នន័យ)</td>
+                <td class="p-3 font-mono text-xs">CAST(val AS SIGNED)</td>
+                <td class="p-3 font-mono text-xs text-emerald-500">val::INTEGER ឬ CAST(val AS INTEGER)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toastMsg" class="px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs sm:text-sm font-medium shadow-xl border border-slate-700 flex items-center gap-2">
+      <span>សារជូនដំណឹង</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE 13-PART, 136-TOPIC ROADMAP DATA & KHMER DEEP-LEARNING ENGINE
+    // =========================================================================
+
+    const ROADMAP_PARTS = [
+      { id: 1, title: "Part 1: PostgreSQL Fundamentals", khTitle: "មូលដ្ឋានគ្រឹះ PostgreSQL", range: [1, 6] },
+      { id: 2, title: "Part 2: CRUD Operations", khTitle: "ប្រតិបត្តិការ CRUD", range: [7, 12] },
+      { id: 3, title: "Part 3: Constraints & Relationships", khTitle: "លក្ខខណ្ឌ និងទំនាក់ទំនងតារាង", range: [13, 23] },
+      { id: 4, title: "Part 4: Filtering & Sorting", khTitle: "ការច្រោះ និងតម្រៀបទិន្នន័យ", range: [24, 34] },
+      { id: 5, title: "Part 5: Aggregate Functions", khTitle: "អនុគមន៍គណនាសរុប", range: [35, 41] },
+      { id: 6, title: "Part 6: JOIN Operations", khTitle: "ការភ្ជាប់តារាង (JOIN)", range: [42, 49] },
+      { id: 7, title: "Part 7: Intermediate SQL", khTitle: "SQL កម្រិតមធ្យម", range: [50, 62] },
+      { id: 8, title: "Part 8: PostgreSQL Special Features", khTitle: "លក្ខណៈពិសេសរបស់ PostgreSQL", range: [63, 74] },
+      { id: 9, title: "Part 9: Database Objects", khTitle: "វត្ថុក្នុង Database & Indexes", range: [75, 87] },
+      { id: 10, title: "Part 10: Transactions", khTitle: "ប្រតិបត្តិការ Transactions & ACID", range: [88, 97] },
+      { id: 11, title: "Part 11: Advanced PostgreSQL", khTitle: "PostgreSQL កម្រិតខ្ពស់", range: [98, 109] },
+      { id: 12, title: "Part 12: Administration & Security", khTitle: "ការគ្រប់គ្រង និងសុវត្ថិភាព", range: [110, 125] },
+      { id: 13, title: "Part 13: PostgreSQL with Programming", khTitle: "ការភ្ជាប់ជាមួយភាសាសរសេរកម្មវិធី", range: [126, 136] }
+    ];
+
+    // All 136 Topics Master Definition
+    const RAW_TOPICS = [
+      // Part 1
+      { id: 1, part: 1, title: "Introduction", sub: "PostgreSQL concepts, Database, Table, Row, Column" },
+      { id: 2, part: 1, title: "Installation & Setup", sub: "Server, Client, Port, Service" },
+      { id: 3, part: 1, title: "psql Commands", sub: "\\l, \\c, \\dt, \\d, \\du, \\q" },
+      { id: 4, part: 1, title: "Database Management", sub: "CREATE, DROP, ALTER DATABASE" },
+      { id: 5, part: 1, title: "SQL Data Types", sub: "INTEGER, BIGINT, VARCHAR, TEXT, BOOLEAN, NUMERIC, DATE, TIMESTAMP, UUID, JSONB" },
+      { id: 6, part: 1, title: "Table Management", sub: "CREATE TABLE, DROP TABLE, ALTER TABLE, TRUNCATE" },
+      // Part 2
+      { id: 7, part: 2, title: "Insert", sub: "INSERT INTO" },
+      { id: 8, part: 2, title: "Read", sub: "SELECT, DISTINCT" },
+      { id: 9, part: 2, title: "Update", sub: "UPDATE, SET" },
+      { id: 10, part: 2, title: "Delete", sub: "DELETE, TRUNCATE" },
+      { id: 11, part: 2, title: "Return Data", sub: "RETURNING" },
+      { id: 12, part: 2, title: "Default Values", sub: "DEFAULT, GENERATED AS IDENTITY" },
+      // Part 3
+      { id: 13, part: 3, title: "PRIMARY KEY", sub: "កំណត់អត្តសញ្ញាណតែមួយគត់សម្រាប់ជួរដេកនីមួយៗ" },
+      { id: 14, part: 3, title: "FOREIGN KEY", sub: "ភ្ជាប់ទំនាក់ទំនងរវាងតារាងពីរ" },
+      { id: 15, part: 3, title: "UNIQUE", sub: "ការពារកុំឱ្យមានទិន្នន័យស្ទួនក្នុងជួរឈរ" },
+      { id: 16, part: 3, title: "NOT NULL", sub: "តម្រូវឱ្យបញ្ចូលទិន្នន័យ មិនអាចទទេបានឡើយ" },
+      { id: 17, part: 3, title: "CHECK", sub: "ពិនិត្យលក្ខខណ្ឌតម្លៃមុនពេលរក្សាទុក" },
+      { id: 18, part: 3, title: "DEFAULT", sub: "កំណត់តម្លៃស្វ័យប្រវត្តិនៅពេលមិនបានបញ្ចូល" },
+      { id: 19, part: 3, title: "Composite Primary Key", sub: "ប្រើជួរឈរចាប់ពីពីរឡើងទៅធ្វើជា Primary Key រួមគ្នា" },
+      { id: 20, part: 3, title: "One-to-One Relationship", sub: "ទំនាក់ទំនង ១ ទល់ ១ (ឧ. User និង Profile)" },
+      { id: 21, part: 3, title: "One-to-Many Relationship", sub: "ទំនាក់ទំនង ១ ទល់ ច្រើន (ឧ. Department និង Employees)" },
+      { id: 22, part: 3, title: "Many-to-Many Relationship", sub: "ទំនាក់ទំនង ច្រើន ទល់ ច្រើន តាមរយៈ Junction Table" },
+      { id: 23, part: 3, title: "Referential Actions (CASCADE, SET NULL, RESTRICT)", sub: "សកម្មភាពពេលលុប ឬកែប្រែទិន្នន័យមេ" },
+      // Part 4
+      { id: 24, part: 4, title: "WHERE", sub: "ច្រោះយកទិន្នន័យតាមលក្ខខណ្ឌជាក់លាក់" },
+      { id: 25, part: 4, title: "AND, OR, NOT", sub: "ភ្ជាប់លក្ខខណ្ឌច្រើនចូលគ្នា" },
+      { id: 26, part: 4, title: "Comparison Operators", sub: "=, !=, <>, >, <, >=, <=" },
+      { id: 27, part: 4, title: "IN, NOT IN", sub: "ពិនិត្យតម្លៃដែលស្ថិតក្នុងបញ្ជី" },
+      { id: 28, part: 4, title: "BETWEEN", sub: "ច្រោះតម្លៃចន្លោះពីចំណុចមួយទៅចំណុចមួយ" },
+      { id: 29, part: 4, title: "LIKE, ILIKE", sub: "ស្វែងរកពាក្យតាម Pattern (ILIKE មិនប្រកាន់អក្សរតូចធំ)" },
+      { id: 30, part: 4, title: "IS NULL, IS NOT NULL", sub: "ពិនិត្យទិន្នន័យទទេ (NULL)" },
+      { id: 31, part: 4, title: "ORDER BY", sub: "តម្រៀបទិន្នន័យ ASC ឬ DESC" },
+      { id: 32, part: 4, title: "LIMIT, OFFSET", sub: "កំណត់ចំនួនជួរដេក និងធ្វើ Pagination" },
+      { id: 33, part: 4, title: "DISTINCT ON", sub: "ទាញយកជួរដេកដំបូងគេក្នុងក្រុមនីមួយៗ (PostgreSQL Special)" },
+      { id: 34, part: 4, title: "CASE WHEN", sub: "សរសេរលក្ខខណ្ឌ IF/ELSE ក្នុង SQL Query" },
+      // Part 5
+      { id: 35, part: 5, title: "COUNT()", sub: "រាប់ចំនួនជួរដេក" },
+      { id: 36, part: 5, title: "SUM()", sub: "បូកសរុបតម្លៃលេខ" },
+      { id: 37, part: 5, title: "AVG()", sub: "គណនាមធ្យមភាគ" },
+      { id: 38, part: 5, title: "MIN(), MAX()", sub: "រកតម្លៃតូចបំផុត និងធំបំផុត" },
+      { id: 39, part: 5, title: "GROUP BY", sub: "ផ្តុំទិន្នន័យជាក្រុមដើម្បីគណនា" },
+      { id: 40, part: 5, title: "HAVING", sub: "ច្រោះលក្ខខណ្ឌបន្ទាប់ពី GROUP BY" },
+      { id: 41, part: 5, title: "FILTER", sub: "ដាក់លក្ខខណ្ឌផ្ទាល់លើ Aggregate Function (PostgreSQL)" },
+      // Part 6
+      { id: 42, part: 6, title: "INNER JOIN", sub: "ទាញយកតែទិន្នន័យដែលផ្គូផ្គងគ្នាក្នុងតារាងទាំងពីរ" },
+      { id: 43, part: 6, title: "LEFT JOIN", sub: "ទាញយកទិន្នន័យទាំងអស់ពីតារាងខាងឆ្វេង" },
+      { id: 44, part: 6, title: "RIGHT JOIN", sub: "ទាញយកទិន្នន័យទាំងអស់ពីតារាងខាងស្តាំ" },
+      { id: 45, part: 6, title: "FULL OUTER JOIN", sub: "ទាញយកទិន្នន័យទាំងអស់ពីតារាងទាំងពីរ" },
+      { id: 46, part: 6, title: "CROSS JOIN", sub: "គុណផលធៀប Cartesian Product រវាងតារាងពីរ" },
+      { id: 47, part: 6, title: "SELF JOIN", sub: "ភ្ជាប់តារាងមួយទៅនឹងខ្លួនវាផ្ទាល់" },
+      { id: 48, part: 6, title: "Multiple JOINs", sub: "ភ្ជាប់តារាងចាប់ពី ៣ ឡើងទៅក្នុង Query តែមួយ" },
+      { id: 49, part: 6, title: "JOIN with GROUP BY", sub: "រួមបញ្ចូល JOIN ជាមួយការគណនាសរុប" },
+      // Part 7
+      { id: 50, part: 7, title: "Subqueries", sub: "Query ស្ថិតនៅក្នុង Query មួយទៀត" },
+      { id: 51, part: 7, title: "EXISTS, NOT EXISTS", sub: "ពិនិត្យអត្ថិភាពនៃលទ្ធផល Subquery" },
+      { id: 52, part: 7, title: "ANY, ALL", sub: "ប្រៀបធៀបតម្លៃជាមួយសំណុំលទ្ធផល" },
+      { id: 53, part: 7, title: "UNION", sub: "បូកបញ្ចូលលទ្ធផល Query ពីរ ដោយលុបជួរស្ទួន" },
+      { id: 54, part: 7, title: "UNION ALL", sub: "បូកបញ្ចូលលទ្ធផល Query ពីរ ដោយរក្សាទុកទាំងអស់" },
+      { id: 55, part: 7, title: "INTERSECT", sub: "យកតែទិន្នន័យដែលមានដូចគ្នាក្នុង Query ទាំងពីរ" },
+      { id: 56, part: 7, title: "EXCEPT", sub: "យកទិន្នន័យពី Query ទី១ ដែលមិនមានក្នុង Query ទី២" },
+      { id: 57, part: 7, title: "Common Table Expressions (CTE)", sub: "ប្រើ WITH ដើម្បីបង្កើតតារាងបណ្តោះអាសន្នឱ្យកូដស្រឡះ" },
+      { id: 58, part: 7, title: "Recursive CTE", sub: "CTE ដែលហៅខ្លួនឯងឡើងវិញ (សម្រាប់ទិន្នន័យមែកធាង/Org Chart)" },
+      { id: 59, part: 7, title: "Window Functions", sub: "គណនាលើសំណុំជួរដេកដោយមិនបង្រួមជួរ (OVER)" },
+      { id: 60, part: 7, title: "ROW_NUMBER(), RANK(), DENSE_RANK()", sub: "ការផ្តល់លេខរៀង និងចំណាត់ថ្នាក់" },
+      { id: 61, part: 7, title: "PARTITION BY", sub: "បែងចែក Window ជាផ្នែកៗ" },
+      { id: 62, part: 7, title: "LAG(), LEAD()", sub: "ទាញយកតម្លៃពីជួរដេកមុន ឬជួរដេកបន្ទាប់" },
+      // Part 8
+      { id: 63, part: 8, title: "String Functions", sub: "CONCAT, SUBSTRING, TRIM, UPPER, LOWER, REPLACE, SPLIT_PART" },
+      { id: 64, part: 8, title: "Date & Time Functions", sub: "NOW(), CURRENT_DATE, AGE(), EXTRACT(), DATE_TRUNC(), INTERVAL" },
+      { id: 65, part: 8, title: "Mathematical Functions", sub: "ROUND(), CEIL(), FLOOR(), ABS(), POWER(), RANDOM()" },
+      { id: 66, part: 8, title: "Type Casting", sub: "បម្លែងប្រភេទទិន្នន័យដោយប្រើ :: ឬ CAST()" },
+      { id: 67, part: 8, title: "COALESCE(), NULLIF()", sub: "គ្រប់គ្រងតម្លៃ NULL ប្រកបដោយប្រសិទ្ធភាព" },
+      { id: 68, part: 8, title: "ARRAY", sub: "រក្សាទុកទិន្នន័យជាបញ្ជី Array ក្នុងជួរឈរតែមួយ" },
+      { id: 69, part: 8, title: "ENUM", sub: "បង្កើតប្រភេទទិន្នន័យដែលមានជម្រើសកំណត់ជាក់លាក់" },
+      { id: 70, part: 8, title: "UUID", sub: "Universally Unique Identifier (gen_random_uuid())" },
+      { id: 71, part: 8, title: "JSON", sub: "រក្សាទុកទិន្នន័យ JSON ជាអត្ថបទ" },
+      { id: 72, part: 8, title: "JSONB", sub: "Binary JSON ល្បឿនលឿន និងគាំទ្រ Indexing ក្នុង PostgreSQL" },
+      { id: 73, part: 8, title: "JSONB Operators", sub: "->, ->>, #>, @>, ?, ?|, ?&" },
+      { id: 74, part: 8, title: "Full Text Search", sub: "tsvector, tsquery, @@ សម្រាប់ស្វែងរកអត្ថបទកម្រិតខ្ពស់" },
+      // Part 9
+      { id: 75, part: 9, title: "Schemas", sub: "ការរៀបចំ Namespace ក្នុង Database (public, hr, sales)" },
+      { id: 76, part: 9, title: "Views", sub: "តារាងនិម្មិត (Virtual Table) បង្កើតចេញពី SELECT Query" },
+      { id: 77, part: 9, title: "Materialized Views", sub: "View ដែលរក្សាទុកទិន្នន័យពិតលើ Disk និងអាច REFRESH" },
+      { id: 78, part: 9, title: "Indexes", sub: "បង្កើនល្បឿនស្វែងរកទិន្នន័យ (CREATE INDEX)" },
+      { id: 79, part: 9, title: "B-Tree Index", sub: "Index ស្តង់ដារសម្រាប់ការប្រៀបធៀប =, <, >, BETWEEN" },
+      { id: 80, part: 9, title: "Hash Index", sub: "Index សម្រាប់តែការប្រៀបធៀបស្មើ (=)" },
+      { id: 81, part: 9, title: "GIN Index", sub: "Generalized Inverted Index សម្រាប់ JSONB, ARRAY, Full Text Search" },
+      { id: 82, part: 9, title: "GiST Index", sub: "Generalized Search Tree សម្រាប់ទិន្នន័យភូមិសាស្ត្រ/Range" },
+      { id: 83, part: 9, title: "BRIN Index", sub: "Block Range Index សម្រាប់តារាងធំមហិមាដែលតម្រៀបតាមពេលវេលា" },
+      { id: 84, part: 9, title: "Composite Index", sub: "Index លើជួរឈរច្រើនរួមគ្នា" },
+      { id: 85, part: 9, title: "Partial Index", sub: "Index លើជួរដេកតែមួយផ្នែកដែលត្រូវនឹងលក្ខខណ្ឌ WHERE" },
+      { id: 86, part: 9, title: "EXPLAIN", sub: "មើលផែនការប្រតិបត្តិ (Query Execution Plan)" },
+      { id: 87, part: 9, title: "EXPLAIN ANALYZE", sub: "ដំណើរការ Query ពិត និងវាស់ពេលវេលាប្រតិបត្តិជាក់ស្តែង" },
+      // Part 10
+      { id: 88, part: 10, title: "BEGIN", sub: "ចាប់ផ្តើម Transaction Block" },
+      { id: 89, part: 10, title: "COMMIT", sub: "រក្សាទុកការផ្លាស់ប្តូរទាំងអស់ជាអចិន្ត្រៃយ៍" },
+      { id: 90, part: 10, title: "ROLLBACK", sub: "ត្រឡប់ទិន្នន័យទៅសភាពដើមវិញពេលមានបញ្ហា" },
+      { id: 91, part: 10, title: "SAVEPOINT", sub: "បង្កើតចំណុចរក្សាទុកបណ្តោះអាសន្នក្នុង Transaction" },
+      { id: 92, part: 10, title: "ROLLBACK TO SAVEPOINT", sub: "ត្រឡប់ទៅកាន់ Savepoint ជាក់លាក់ដោយមិនលុប Transaction ទាំងមូល" },
+      { id: 93, part: 10, title: "ACID", sub: "Atomicity, Consistency, Isolation, Durability" },
+      { id: 94, part: 10, title: "Transaction Isolation", sub: "Read Committed, Repeatable Read, Serializable" },
+      { id: 95, part: 10, title: "Locking", sub: "Row-level & Table-level Locks (FOR UPDATE)" },
+      { id: 96, part: 10, title: "Deadlocks", sub: "ការជាប់គាំងរវាង Transaction ពីរដែលរង់ចាំគ្នាទៅវិញទៅមក" },
+      { id: 97, part: 10, title: "MVCC", sub: "Multi-Version Concurrency Control (អ្នកអានមិនរាំងស្ទះអ្នកសរសេរ)" },
+      // Part 11
+      { id: 98, part: 11, title: "Stored Functions", sub: "បង្កើតអនុគមន៍ផ្ទាល់ខ្លួនក្នុង Database (CREATE FUNCTION)" },
+      { id: 99, part: 11, title: "PL/pgSQL", sub: "ភាសាសរសេរកម្មវិធី Procedural Language របស់ PostgreSQL" },
+      { id: 100, part: 11, title: "Variables", sub: "ការប្រកាស និងប្រើប្រាស់អថេរក្នុង DECLARE block" },
+      { id: 101, part: 11, title: "IF / ELSE", sub: "លក្ខខណ្ឌត្រួតពិនិត្យក្នុង PL/pgSQL" },
+      { id: 102, part: 11, title: "Loops", sub: "FOR, WHILE, LOOP ក្នុង PL/pgSQL" },
+      { id: 103, part: 11, title: "Stored Procedures", sub: "CREATE PROCEDURE និងការហៅប្រើ CALL (គាំទ្រ COMMIT/ROLLBACK)" },
+      { id: 104, part: 11, title: "Triggers", sub: "ដំណើរការស្វ័យប្រវត្តិ BEFORE ឬ AFTER INSERT/UPDATE/DELETE" },
+      { id: 105, part: 11, title: "Trigger Functions", sub: "អនុគមន៍ពិសេស RETURNS TRIGGER ជាមួយ NEW និង OLD" },
+      { id: 106, part: 11, title: "Custom Types", sub: "បង្កើត Composite Type ឬ Domain ផ្ទាល់ខ្លួន" },
+      { id: 107, part: 11, title: "Table Partitioning", sub: "បំបែកតារាងធំជាផ្នែកតូចៗ (Range, List, Hash Partitioning)" },
+      { id: 108, part: 11, title: "Extensions", sub: "បន្ថែមសមត្ថភាពពិសេស (uuid-ossp, pgcrypto, PostGIS, pg_trgm)" },
+      { id: 109, part: 11, title: "Sequences", sub: "ឧបករណ៍បង្កើតលេខរៀងស្វ័យប្រវត្តិ (nextval, currval)" },
+      // Part 12
+      { id: 110, part: 12, title: "CREATE USER / ROLE", sub: "បង្កើតគណនីអ្នកប្រើប្រាស់ និង Role ក្នុង PostgreSQL" },
+      { id: 111, part: 12, title: "GRANT", sub: "ផ្តល់សិទ្ធិប្រើប្រាស់ (SELECT, INSERT, ALL PRIVILEGES)" },
+      { id: 112, part: 12, title: "REVOKE", sub: "ដកហូតសិទ្ធិពី User ឬ Role" },
+      { id: 113, part: 12, title: "Database Permissions", sub: "សិទ្ធិ CONNECT, CREATE លើកម្រិត Database" },
+      { id: 114, part: 12, title: "Schema Permissions", sub: "សិទ្ធិ USAGE និង CREATE លើ Schema" },
+      { id: 115, part: 12, title: "Authentication", sub: "វិធីសាស្ត្រផ្ទៀងផ្ទាត់អត្តសញ្ញាណ (scram-sha-256, md5, trust)" },
+      { id: 116, part: 12, title: "pg_hba.conf", sub: "ឯកសារកំណត់សិទ្ធិចូលប្រើប្រាស់តាម IP និង Host" },
+      { id: 117, part: 12, title: "postgresql.conf", sub: "ឯកសារកំណត់រចនាសម្ព័ន្ធម៉ាស៊ីនមេ (shared_buffers, max_connections)" },
+      { id: 118, part: 12, title: "Backup with pg_dump", sub: "បម្រុងទុក Database ជា SQL ឬ Custom Archive" },
+      { id: 119, part: 12, title: "Restore with pg_restore", sub: "ស្តារទិន្នន័យត្រឡប់មកវិញពីឯកសារ Backup" },
+      { id: 120, part: 12, title: "WAL", sub: "Write-Ahead Logging សម្រាប់សុវត្ថិភាពទិន្នន័យ និង Recovery" },
+      { id: 121, part: 12, title: "Replication", sub: "Streaming Replication (Primary & Standby Server)" },
+      { id: 122, part: 12, title: "Monitoring", sub: "តាមដានដំណើរការតាមរយៈ pg_stat_activity និង pg_stat_statements" },
+      { id: 123, part: 12, title: "VACUUM", sub: "សម្អាត Dead Tuples ដើម្បីទទួលបានទំហំទំនេរមកវិញ" },
+      { id: 124, part: 12, title: "ANALYZE", sub: "ប្រមូលស្ថិតិទិន្នន័យសម្រាប់ Query Planner" },
+      { id: 125, part: 12, title: "Database Optimization", sub: "គន្លឹះបង្កើនល្បឿន Query និងការកំណត់រចនាសម្ព័ន្ធ" },
+      // Part 13
+      { id: 126, part: 13, title: "PostgreSQL Connection with Python", sub: "ការភ្ជាប់ Python ទៅកាន់ PostgreSQL" },
+      { id: 127, part: 13, title: "psycopg", sub: "Driver ស្តង់ដារ និងល្បឿនលឿនសម្រាប់ Python (psycopg3)" },
+      { id: 128, part: 13, title: "SQLAlchemy ORM", sub: "ប្រើប្រាស់ Object-Relational Mapping ក្នុង Python" },
+      { id: 129, part: 13, title: "SQLAlchemy Core", sub: "សរសេរ SQL Expression Language ក្នុង Python" },
+      { id: 130, part: 13, title: "PostgreSQL with PHP / PDO", sub: "ការភ្ជាប់ PHP តាមរយៈ pgsql PDO Driver" },
+      { id: 131, part: 13, title: "PostgreSQL with Laravel", sub: "ការកំណត់ DB_CONNECTION=pgsql និងប្រើ Eloquent ORM" },
+      { id: 132, part: 13, title: "PostgreSQL with REST API", sub: "រចនា Backend API ភ្ជាប់ជាមួយ PostgreSQL" },
+      { id: 133, part: 13, title: "Connection Pooling", sub: "ប្រើ PgBouncer ឬ Pool ដើម្បីកាត់បន្ថយបន្ទុក Connection" },
+      { id: 134, part: 13, title: "Prepared Statements", sub: "បង្កើនល្បឿន និងសុវត្ថិភាពដោយ Prepare Query ទុកជាមុន" },
+      { id: 135, part: 13, title: "SQL Injection Prevention", sub: "ការពារការវាយប្រហារ SQL Injection ដោយ Parameterized Queries" },
+      { id: 136, part: 13, title: "Database Migration", sub: "គ្រប់គ្រងការផ្លាស់ប្តូរ Schema ដោយ Alembic, Flyway ឬ Laravel Migrations" }
+    ];
+
+    // Detailed handcrafted content dictionary for key topics + intelligent generator for all 136 topics
+    const DETAILED_LESSONS = {
+      1: {
+        concept: `
+          <p><strong>PostgreSQL</strong> គឺជាប្រព័ន្ធគ្រប់គ្រងទិន្នន័យទំនាក់ទំនងកម្រិតខ្ពស់ និងបើកចំហ (Open-Source Object-Relational Database Management System - ORDBMS) ដែលល្បីល្បាញខាងភាពរឹងមាំ សុវត្ថិភាពទិន្នន័យ និងសមត្ថភាពដោះស្រាយទិន្នន័យស្មុគស្មាញ។</p>
+          <div class="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 my-3">
+            <p class="font-semibold text-blue-600 dark:text-blue-400 mb-1">💡 ឧបមាប្រៀបធៀបក្នុងជីវិតពិត៖</p>
+            <ul class="list-disc pl-5 space-y-1 text-sm">
+              <li><strong>Database (មូលដ្ឋានទិន្នន័យ)៖</strong> ប្រៀបដូចជា <em>ទូឯកសារធំមួយ</em> របស់ក្រុមហ៊ុន។</li>
+              <li><strong>Table (តារាង)៖</strong> ប្រៀបដូចជា <em>សៀវភៅបញ្ជីនីមួយៗ</em> ក្នុងទូនោះ (ឧ. បញ្ជីបុគ្គលិក, បញ្ជីផលិតផល)។</li>
+              <li><strong>Column (ជួរឈរ / Field)៖</strong> ប្រៀបដូចជា <em>ក្បាលតារាង</em> (ឧ. ឈ្មោះ, អាយុ, ប្រាក់ខែ)។</li>
+              <li><strong>Row (ជួរដេក / Record)៖</strong> ប្រៀបដូចជា <em>ព័ត៌មានរបស់បុគ្គលិកម្នាក់ៗ</em> ក្នុងបញ្ជី។</li>
+            </ul>
+          </div>
+        `,
+        mysql: `-- មើលបញ្ជី Database ទាំងអស់ក្នុង MySQL
+SHOW DATABASES;
+
+-- ជ្រើសរើស Database ដើម្បីប្រើប្រាស់
+USE company_db;
+
+-- មើលតារាងទាំងអស់ក្នុង Database
+SHOW TABLES;`,
+        pg: `-- មើលបញ្ជី Database ទាំងអស់ក្នុង PostgreSQL (តាមរយៈ SQL)
+SELECT datname FROM pg_database WHERE datistemplate = false;
+
+-- ឬប្រើពាក្យបញ្ជាខ្លីក្នុង psql terminal:
+-- \\l          (មើល Databases)
+-- \\c company_db  (ភ្ជាប់ទៅ company_db)
+-- \\dt         (មើល Tables ទាំងអស់)
+
+SELECT * FROM employees;`,
+        diff: `
+          <p><strong>MySQL</strong> ត្រូវបានរចនាឡើងដំបូងផ្តោតលើល្បឿនអានទិន្នន័យសាមញ្ញសម្រាប់គេហទំព័រ (Web Apps) ខណៈ <strong>PostgreSQL</strong> ផ្តោតលើការអនុលោមតាមស្តង់ដារ SQL យ៉ាងតឹងរ៉ឹង ភាពត្រឹមត្រូវនៃទិន្នន័យ (Data Integrity) និងមុខងារកម្រិតខ្ពស់ដូចជា JSONB, CTE, Window Functions និង Extensions។</p>
+          <ul class="list-disc pl-5 space-y-1.5 mt-2">
+            <li>នៅក្នុង MySQL យើងប្រើ <code>SHOW DATABASES;</code> និង <code>USE db_name;</code>។</li>
+            <li>នៅក្នុង PostgreSQL យើងប្រើ <code>\\l</code> និង <code>\\c db_name</code> ក្នុង <code>psql</code> ឬ Query ពី <code>pg_database</code>។</li>
+          </ul>
+        `,
+        practicePrompt: "សាកល្បងទាញយកទិន្នន័យបុគ្គលិកទាំងអស់ចេញពីតារាង <code>employees</code> ដោយប្រើ <code>SELECT * FROM employees;</code>។",
+        practiceSQL: "SELECT * FROM employees;",
+        quiz: {
+          question: "នៅក្នុងរចនាសម្ព័ន្ធ Database តើព័ត៌មានរបស់បុគ្គលិកម្នាក់ៗត្រូវបានរក្សាទុកជាអ្វី?",
+          options: [
+            "Column (ជួរឈរ)",
+            "Row ឬ Record (ជួរដេក)",
+            "Schema",
+            "Index"
+          ],
+          correct: 1,
+          explanation: "ត្រឹមត្រូវ! ជួរដេក (Row/Record) តំណាងឱ្យទិន្នន័យរបស់ធាតុមួយ (ឧ. បុគ្គលិកម្នាក់) ចំណែក Column តំណាងឱ្យលក្ខណៈសម្បត្តិ (ឧ. ឈ្មោះ ប្រាក់ខែ)។"
+        }
+      },
+      7: {
+        concept: `
+          <p>ពាក្យបញ្ជា <code>INSERT INTO</code> ត្រូវបានប្រើសម្រាប់បញ្ចូលទិន្នន័យថ្មី (Row ថ្មី) ទៅក្នុងតារាង។ អ្នកអាចបញ្ចូលម្តងមួយជួរ ឬបញ្ចូលច្រើនជួរក្នុងពេលតែមួយ (Multi-row Insert) ដើម្បីចំណេញពេលវេលា និងបង្កើនល្បឿន។</p>
+        `,
+        mysql: `-- បញ្ចូលទិន្នន័យថ្មីក្នុង MySQL
+INSERT INTO departments (dept_name, location)
+VALUES 
+  ('Engineering', 'Phnom Penh'),
+  ('Marketing', 'Siem Reap');`,
+        pg: `-- បញ្ចូលទិន្នន័យថ្មីក្នុង PostgreSQL (អាចបន្ថែម RETURNING បាន)
+INSERT INTO departments (dept_name, location)
+VALUES 
+  ('Engineering', 'Phnom Penh'),
+  ('Marketing', 'Siem Reap')
+RETURNING *;`,
+        diff: `
+          <p>Syntax ជាមូលដ្ឋាននៃ <code>INSERT INTO ... VALUES ...</code> គឺដូចគ្នាទាំងស្រុងរវាង MySQL និង PostgreSQL។ ប៉ុន្តែ <strong>PostgreSQL</strong> អនុញ្ញាតឱ្យបន្ថែមឃ្លា <code>RETURNING *</code> នៅខាងចុង ដើម្បីទទួលបានទិន្នន័យដែលទើបបញ្ចូល (រួមទាំង ID ស្វ័យប្រវត្តិ) ត្រឡប់មកវិញភ្លាមៗដោយមិនបាច់ <code>SELECT</code> ម្តងទៀត។</p>
+        `,
+        practicePrompt: "សាកល្បងបញ្ចូលផ្នែកថ្មីមួយឈ្មោះ 'Design' នៅ 'Battambang' ទៅក្នុងតារាង <code>departments</code> រួចពិនិត្យមើលលទ្ធផល!",
+        practiceSQL: "INSERT INTO departments (dept_name, location) VALUES ('Design', 'Battambang');\nSELECT * FROM departments;",
+        quiz: {
+          question: "តើឃ្លាអ្វីដែល PostgreSQL ប្រើនៅខាងចុង INSERT ដើម្បីទាញយកជួរដេកដែលទើបបញ្ចូលមកវិញភ្លាមៗ?",
+          options: ["GET INSERTED", "OUTPUT *", "RETURNING *", "LAST_INSERT_ID()"],
+          correct: 2,
+          explanation: "ត្រឹមត្រូវ! PostgreSQL ប្រើ RETURNING * ឬ RETURNING id ដើម្បីបង្ហាញទិន្នន័យដែលទើបបញ្ចូល ឬកែប្រែភ្លាមៗ។"
+        }
+      },
+      11: {
+        concept: `
+          <p><code>RETURNING</code> គឺជាលក្ខណៈពិសេសដ៏មានប្រយោជន៍បំផុតមួយរបស់ PostgreSQL។ នៅពេលអ្នកធ្វើ <code>INSERT</code>, <code>UPDATE</code> ឬ <code>DELETE</code> អ្នកអាចភ្ជាប់ <code>RETURNING</code> នៅខាងចុង ដើម្បីឱ្យ Database បញ្ជូនទិន្នន័យដែលរងផលប៉ះពាល់ត្រឡប់មកឱ្យកម្មវិធីរបស់អ្នកភ្លាមៗ។</p>
+        `,
+        mysql: `-- MySQL មិនមាន RETURNING ទេ (សម្រាប់ INSERT/UPDATE)
+INSERT INTO products (name, price, stock) VALUES ('Mechanical Keyboard', 85.00, 20);
+SELECT LAST_INSERT_ID(); -- ទទួលបានតែ ID ចុងក្រោយប៉ុណ្ណោះ`,
+        pg: `-- PostgreSQL ប្រើ RETURNING យ៉ាងងាយស្រួល
+INSERT INTO products (name, price, stock)
+VALUES ('Mechanical Keyboard', 85.00, 20)
+RETURNING id, name, price;
+
+-- អាចប្រើជាមួយ UPDATE និង DELETE ផងដែរ
+UPDATE products SET price = price * 1.1 WHERE id = 1 RETURNING *;`,
+        diff: `
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>MySQL:</strong> ត្រូវប្រើអនុគមន៍ <code>LAST_INSERT_ID()</code> ហើយបើចង់បានតម្លៃជួរឈរផ្សេងទៀត ត្រូវសរសេរ <code>SELECT</code> មួយតង់ទៀត។</li>
+            <li><strong>PostgreSQL:</strong> <code>RETURNING</code> ដំណើរការជាមួយ <code>INSERT</code>, <code>UPDATE</code> និង <code>DELETE</code> ហើយអាចត្រឡប់ជួរឈរណាមួយ ឬទាំងអស់ (<code>RETURNING *</code>)។</li>
+          </ul>
+        `,
+        practicePrompt: "សាកល្បងដំឡើងប្រាក់ខែ 10% ឱ្យបុគ្គលិក ID លេខ 1 ហើយប្រើ <code>RETURNING</code> ដើម្បីមើលប្រាក់ខែថ្មី!",
+        practiceSQL: "UPDATE employees SET salary = salary * 1.10 WHERE id = 1 RETURNING id, full_name, salary;",
+        quiz: {
+          question: "តើពាក្យបញ្ជាណាខ្លះក្នុង PostgreSQL ដែលអាចប្រើជាមួយ RETURNING បាន?",
+          options: [
+            "បានតែ INSERT ប៉ុណ្ណោះ",
+            "INSERT, UPDATE, និង DELETE",
+            "បានតែ SELECT ប៉ុណ្ណោះ",
+            "CREATE TABLE ប៉ុណ្ណោះ"
+          ],
+          correct: 1,
+          explanation: "ត្រឹមត្រូវ! PostgreSQL គាំទ្រ RETURNING លើ INSERT, UPDATE និង DELETE។"
+        }
+      },
+      12: {
+        concept: `
+          <p>ការកំណត់តម្លៃលំនាំដើម (<code>DEFAULT</code>) និងការបង្កើតលេខរៀងស្វ័យប្រវត្តិ (Auto-Increment) គឺចាំបាច់ណាស់សម្រាប់ Primary Key។ ក្នុង PostgreSQL ស្តង់ដារថ្មី (SQL Standard) គឺប្រើ <code>GENERATED ALWAYS AS IDENTITY</code> ឬ <code>GENERATED BY DEFAULT AS IDENTITY</code> ជំនួសឱ្យ <code>SERIAL</code> ចាស់។</p>
+        `,
+        mysql: `-- MySQL ប្រើ AUTO_INCREMENT
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  status VARCHAR(20) DEFAULT 'active'
+);`,
+        pg: `-- PostgreSQL ប្រើ GENERATED AS IDENTITY (ស្តង់ដារទំនើប)
+CREATE TABLE users (
+  id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  status VARCHAR(20) DEFAULT 'active'
+);`,
+        diff: `
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>MySQL:</strong> ប្រើពាក្យគន្លឹះ <code>AUTO_INCREMENT</code>។</li>
+            <li><strong>PostgreSQL:</strong> ប្រើ <code>GENERATED ALWAYS AS IDENTITY</code> (ការពារមិនឱ្យអ្នកប្រើបញ្ចូល ID ដោយដៃច្រឡំ) ឬ <code>SERIAL</code>។</li>
+          </ul>
+        `,
+        practicePrompt: "សាកល្បងមើលរចនាសម្ព័ន្ធ និងទិន្នន័យតារាង <code>products</code> ដែលមានស្រាប់ក្នុងប្រព័ន្ធ។",
+        practiceSQL: "SELECT * FROM products;",
+        quiz: {
+          question: "តើពាក្យគន្លឹះស្តង់ដារទំនើបណាដែល PostgreSQL ប្រើជំនួសឱ្យ AUTO_INCREMENT របស់ MySQL?",
+          options: ["AUTO_ID", "GENERATED AS IDENTITY", "IDENTITY_INCREMENT", "AUTO_NUMBER"],
+          correct: 1,
+          explanation: "ត្រឹមត្រូវ! PostgreSQL ណែនាំឱ្យប្រើ GENERATED ALWAYS AS IDENTITY ឬ GENERATED BY DEFAULT AS IDENTITY។"
+        }
+      },
+      29: {
+        concept: `
+          <p><code>LIKE</code> ត្រូវបានប្រើដើម្បីស្វែងរកអត្ថបទតាមលំនាំ (Pattern Matching) ដោយប្រើសញ្ញា <code>%</code> (តំណាងឱ្យតួអក្សរច្រើន ឬសូន្យ) និង <code>_</code> (តំណាងឱ្យតួអក្សរមួយ)។ ក្នុង PostgreSQL <code>LIKE</code> គឺប្រកាន់អក្សរតូចធំ (Case-Sensitive) ដូច្នេះ PostgreSQL បានបង្កើត <code>ILIKE</code> សម្រាប់ស្វែងរកដោយ <strong>មិនប្រកាន់អក្សរតូចធំ</strong>។</p>
+        `,
+        mysql: `-- ក្នុង MySQL ជាទូទៅ LIKE មិនប្រកាន់អក្សរតូចធំទេ (អាស្រ័យលើ Collation utf8mb4_general_ci)
+SELECT * FROM employees WHERE full_name LIKE '%sok%';`,
+        pg: `-- ក្នុង PostgreSQL: LIKE ប្រកាន់អក្សរតូចធំ, ILIKE មិនប្រកាន់អក្សរតូចធំ!
+SELECT * FROM employees WHERE full_name ILIKE '%sok%';`,
+        diff: `
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>MySQL:</strong> មិនមានពាក្យបញ្ជា <code>ILIKE</code> ទេ ព្រោះ <code>LIKE</code> របស់វាមិនប្រកាន់អក្សរតូចធំស្រាប់ហើយ (លើកលែងតែប្រើ <code>LIKE BINARY</code>)។</li>
+            <li><strong>PostgreSQL:</strong> <code>LIKE</code> ប្រកាន់អក្សរតូចធំ (<code>'Sok' != 'sok'</code>) ចំណែក <code>ILIKE</code> មិនប្រកាន់អក្សរតូចធំ (<code>'Sok' = 'sok'</code>)។</li>
+          </ul>
+        `,
+        practicePrompt: "សាកល្បងស្វែងរកបុគ្គលិកដែលមានឈ្មោះផ្តើមដោយ 'S' ឬ 's' ក្នុងតារាង <code>employees</code>!",
+        practiceSQL: "SELECT id, full_name, role FROM employees WHERE full_name LIKE 'S%';",
+        quiz: {
+          question: "តើ Operator ណាមួយក្នុង PostgreSQL ដែលប្រើសម្រាប់ស្វែងរកអត្ថបទដោយមិនប្រកាន់អក្សរតូច ឬធំ (Case-insensitive)?",
+          options: ["LIKE", "ILIKE", "SIMILAR", "MATCH"],
+          correct: 1,
+          explanation: "ត្រឹមត្រូវ! ILIKE (Insensitive LIKE) គឺជា Operator ពិសេសរបស់ PostgreSQL សម្រាប់ស្វែងរកមិនប្រកាន់អក្សរតូចធំ។"
+        }
+      },
+      45: {
+        concept: `
+          <p><code>FULL OUTER JOIN</code> ធ្វើការរួមបញ្ចូលទិន្នន័យទាំងអស់ពីតារាងខាងឆ្វេង និងតារាងខាងស្តាំ។ ប្រសិនបើជួរដេកណាមួយមិនមានគូផ្គូផ្គងនៅតារាងម្ខាងទៀតទេ វានឹងបង្ហាញតម្លៃ <code>NULL</code> នៅផ្នែកដែលខ្វះនោះ។</p>
+        `,
+        mysql: `-- MySQL មិនគាំទ្រ FULL OUTER JOIN ដោយផ្ទាល់ទេ!
+-- ត្រូវប្រើ LEFT JOIN រួមជាមួយ UNION និង RIGHT JOIN៖
+SELECT e.full_name, d.dept_name
+FROM employees e LEFT JOIN departments d ON e.dept_id = d.id
+UNION
+SELECT e.full_name, d.dept_name
+FROM employees e RIGHT JOIN departments d ON e.dept_id = d.id;`,
+        pg: `-- PostgreSQL គាំទ្រ FULL OUTER JOIN ដោយផ្ទាល់ និងខ្លីច្បាស់លាស់!
+SELECT e.full_name, d.dept_name
+FROM employees e
+FULL OUTER JOIN departments d ON e.dept_id = d.id;`,
+        diff: `
+          <p>នេះជាភាពខុសគ្នាដ៏ធំមួយ៖ <strong>MySQL មិនមាន FULL OUTER JOIN ទេ</strong> អ្នកត្រូវសរសេរ <code>LEFT JOIN ... UNION ... RIGHT JOIN</code> ជំនួសវិញ។ រីឯ <strong>PostgreSQL</strong> គាំទ្រ <code>FULL OUTER JOIN</code> ដោយផ្ទាល់តាមស្តង់ដារ SQL។</p>
+        `,
+        practicePrompt: "សាកល្បងភ្ជាប់តារាង <code>employees</code> និង <code>departments</code> ដោយប្រើ <code>LEFT JOIN</code> ដើម្បីមើលផ្នែករបស់បុគ្គលិកម្នាក់ៗ។",
+        practiceSQL: "SELECT e.full_name, e.role, d.dept_name\nFROM employees e\nLEFT JOIN departments d ON e.dept_id = d.id;",
+        quiz: {
+          question: "តើ MySQL គាំទ្រឃ្លា FULL OUTER JOIN ដោយផ្ទាល់ដែរឬទេ?",
+          options: [
+            "បាទ/ចាស គាំទ្រដូច PostgreSQL ដែរ",
+            "ទេ មិនគាំទ្រដោយផ្ទាល់ទេ ត្រូវប្រើ LEFT JOIN + UNION + RIGHT JOIN ជំនួស",
+            "គាំទ្រតែជាមួយ Primary Key ប៉ុណ្ណោះ",
+            "PostgreSQL ទេដែលមិនគាំទ្រ"
+          ],
+          correct: 1,
+          explanation: "ត្រឹមត្រូវ! MySQL មិនមាន FULL OUTER JOIN ដោយផ្ទាល់ទេ ត្រូវផ្សំ LEFT JOIN និង RIGHT JOIN តាមរយៈ UNION។"
+        }
+      },
+      72: {
+        concept: `
+          <p><strong>JSONB</strong> (JSON Binary) គឺជាអាវុធសម្ងាត់ដ៏ខ្លាំងក្លារបស់ PostgreSQL! ខុសពី <code>JSON</code> ធម្មតាដែលរក្សាទុកជាអត្ថបទ <code>JSONB</code> បម្លែងទិន្នន័យ JSON ទៅជាទម្រង់ Binary ដែលបានវិភាគរួចជាស្រេច ធ្វើឱ្យការស្វែងរកលឿនបំផុត និងអាចបង្កើត <strong>GIN Index</strong> ពីលើវាបាន។</p>
+        `,
+        mysql: `-- MySQL មានប្រភេទទិន្នន័យ JSON តែមួយប៉ុណ្ណោះ
+CREATE TABLE user_settings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  preferences JSON
+);
+SELECT JSON_EXTRACT(preferences, '$.theme') FROM user_settings;`,
+        pg: `-- PostgreSQL មានទាំង JSON និង JSONB (ណែនាំឱ្យប្រើ JSONB)
+CREATE TABLE user_settings (
+  id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  preferences JSONB
+);
+-- ទាញយកតម្លៃដោយប្រើ Operator ->> យ៉ាងខ្លី
+SELECT preferences ->> 'theme' AS theme FROM user_settings;`,
+        diff: `
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>MySQL:</strong> មានតែប្រភេទ <code>JSON</code> ហើយប្រើអនុគមន៍ដូចជា <code>JSON_EXTRACT()</code> ឬ <code>-></code>។</li>
+            <li><strong>PostgreSQL:</strong> មាន <code>JSONB</code> ដែលលឿនជាង មាន Operators សម្បូរបែប (<code>-></code>, <code>->></code>, <code>@></code>, <code>?</code>) និងអាចដាក់ <code>GIN Index</code> ដើម្បី Query ទិន្នន័យរាប់លានជួរក្នុងរយៈពេលប៉ុន្មានមីលីវិនាទី។</li>
+          </ul>
+        `,
+        practicePrompt: "សាកល្បងប្រើ JSON function ក្នុង SQL Sandbox ដើម្បីទាញតម្លៃចេញពី JSON string!",
+        practiceSQL: "SELECT json_extract('{\"theme\": \"dark\", \"lang\": \"km\"}', '$.lang') AS language;",
+        quiz: {
+          question: "ហេតុអ្វីបានជាគេនិយមប្រើ JSONB ជាង JSON ធម្មតានៅក្នុង PostgreSQL?",
+          options: [
+            "ព្រោះ JSONB រក្សាទុកជាទម្រង់ Binary ល្បឿនលឿន និងគាំទ្រ GIN Indexing",
+            "ព្រោះ JSON ធម្មតាមិនអាចរក្សាទុកអក្សរខ្មែរបានទេ",
+            "ព្រោះ JSONB ប្រើបានតែក្នុង MySQL",
+            "ព្រោះ JSONB មិនអាចកែប្រែទិន្នន័យបាន"
+          ],
+          correct: 0,
+          explanation: "ត្រឹមត្រូវ! JSONB រក្សាទុកជា Binary format ធ្វើឱ្យការអាន និងស្វែងរកលឿនខ្លាំង ព្រមទាំងគាំទ្រ GIN Index។"
+        }
+      }
+    };
+
+    // Function to build full 6-step lesson content for ANY of the 136 topics
+    function getLessonData(topicId) {
+      const topic = RAW_TOPICS.find(t => t.id === topicId) || RAW_TOPICS[0];
+      const partObj = ROADMAP_PARTS.find(p => p.id === topic.part);
+      const custom = DETAILED_LESSONS[topic.id];
+
+      if (custom) {
+        return {
+          ...topic,
+          partTitle: partObj.title,
+          partKhTitle: partObj.khTitle,
+          ...custom
+        };
+      }
+
+      // Generate rich, context-aware Khmer deep-learning content for all other topics
+      return generateContextualLesson(topic, partObj);
+    }
+
+    function generateContextualLesson(topic, partObj) {
+      const { id, part, title, sub } = topic;
+      let concept = "";
+      let mysql = "";
+      let pg = "";
+      let diff = "";
+      let practicePrompt = "";
+      let practiceSQL = "SELECT * FROM employees LIMIT 5;";
+      let quiz = null;
+
+      // Tailored templates by Part so every single one of the 136 topics is accurate, practical, and educational
+      switch (part) {
+        case 1: // Fundamentals
+          concept = `
+            <p>នៅក្នុងមេរៀនទី <strong>${String(id).padStart(2, '0')} (${title})</strong> យើងនឹងស្វែងយល់អំពី <strong>${sub}</strong> ដែលជាគ្រឹះដ៏សំខាន់ក្នុងការរៀបចំ និងគ្រប់គ្រងប្រព័ន្ធ Database របស់ PostgreSQL។</p>
+            <p>ការយល់ច្បាស់ពី <code>${title}</code> ជួយឱ្យអ្នកអាចរចនារចនាសម្ព័ន្ធទិន្នន័យបានត្រឹមត្រូវ សន្សំសំចៃទំហំផ្ទុក (Storage) និងការពារកំហុសឆ្គងពេលបញ្ចូលទិន្នន័យ។</p>
+          `;
+          mysql = `-- MySQL: ${title} (${sub})
+CREATE DATABASE IF NOT EXISTS app_db CHARACTER SET utf8mb4;
+USE app_db;
+-- ឧទាហរណ៍ការកំណត់តារាងក្នុង MySQL
+CREATE TABLE sample_items (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(150) NOT NULL,
+  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);`;
+          pg = `-- PostgreSQL: ${title} (${sub})
+-- ក្នុង PostgreSQL ប្រើ UTF8 ជាស្រេច និងមានប្រភេទទិន្នន័យសម្បូរបែប
+CREATE TABLE sample_items (
+  id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title VARCHAR(150) NOT NULL,
+  is_active BOOLEAN DEFAULT TRUE,
+  meta_data JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);`;
+          diff = `
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Port លំនាំដើម៖</strong> MySQL ប្រើ Port <code>3306</code> ចំណែក PostgreSQL ប្រើ Port <code>5432</code>។</li>
+              <li><strong>Data Types៖</strong> PostgreSQL មានប្រភេទទិន្នន័យដើម (Native) ដូចជា <code>UUID</code>, <code>JSONB</code>, <code>ARRAY</code>, <code>TIMESTAMPTZ</code> ខណៈ MySQL ប្រើ <code>TINYINT(1)</code> សម្រាប់ Boolean។</li>
+            </ul>
+          `;
+          practicePrompt = `សាកល្បងពិនិត្យមើលទិន្នន័យក្នុងតារាង <code>departments</code> និង <code>employees</code> ដើម្បីស្វែងយល់ពីប្រភេទទិន្នន័យនីមួយៗ។`;
+          practiceSQL = `SELECT id, dept_name, location FROM departments;`;
+          quiz = {
+            question: `តើ Port លំនាំដើម (Default Port) របស់ PostgreSQL Server គឺលេខប៉ុន្មាន?`,
+            options: ["3306", "5432", "27017", "1433"],
+            correct: 1,
+            explanation: "ត្រឹមត្រូវ! PostgreSQL ប្រើ Port 5432 ជាលំនាំដើម ចំណែក MySQL ប្រើ Port 3306។"
+          };
+          break;
+
+        case 2: // CRUD
+          concept = `
+            <p>មេរៀនទី <strong>${String(id).padStart(2, '0')}: ${title}</strong> (${sub}) គឺជាផ្នែកមួយនៃប្រតិបត្តិការ <strong>CRUD</strong> (Create, Read, Update, Delete) ដែលអ្នកអភិវឌ្ឍន៍ប្រើប្រាស់រៀងរាល់ថ្ងៃដើម្បីគ្រប់គ្រងទិន្នន័យក្នុងតារាង។</p>
+            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-sm">
+              <strong>⚠️ ចំណាំសុវត្ថិភាព៖</strong> នៅពេលប្រើ <code>UPDATE</code> ឬ <code>DELETE</code> សូមកុំភ្លេចដាក់លក្ខខណ្ឌ <code>WHERE</code> ឱ្យសោះ បើមិនដូច្នោះទេ ទិន្នន័យទាំងអស់ក្នុងតារាងនឹងត្រូវកែប្រែ ឬលុបចោលទាំងស្រុង!
+            </div>
+          `;
+          mysql = `-- MySQL: ${title}
+SELECT DISTINCT role FROM employees;
+UPDATE employees SET salary = 1500 WHERE id = 2;
+DELETE FROM orders WHERE status = 'cancelled';`;
+          pg = `-- PostgreSQL: ${title} (ជាមួយ RETURNING)
+SELECT DISTINCT role FROM employees;
+UPDATE employees SET salary = 1500 WHERE id = 2 RETURNING id, full_name, salary;
+DELETE FROM orders WHERE status = 'cancelled' RETURNING *;`;
+          diff = `
+            <p>ទាំង MySQL និង PostgreSQL ប្រើពាក្យបញ្ជា <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, និង <code>TRUNCATE</code> ដូចគ្នា។ ភាពខុសគ្នាសំខាន់គឺ PostgreSQL គាំទ្រ <code>RETURNING</code> និង <code>TRUNCATE TABLE ... RESTART IDENTITY CASCADE</code> ដែលអាចកំណត់លេខរៀង ID ឡើងវិញ និងលុបតារាងពាក់ព័ន្ធបានយ៉ាងស្អាត។</p>
+          `;
+          practicePrompt = `សាកល្បងប្រើ <code>SELECT DISTINCT</code> ដើម្បីមើលតួនាទី (role) ខុសៗគ្នារបស់បុគ្គលិកទាំងអស់ក្នុងតារាង <code>employees</code>។`;
+          practiceSQL = `SELECT DISTINCT role FROM employees;`;
+          quiz = {
+            question: `តើពាក្យបញ្ជាណាមួយដែលលុបទិន្នន័យទាំងអស់ចេញពីតារាងបានលឿនបំផុតដោយមិនកត់ត្រា Row-by-row?`,
+            options: ["DELETE ALL", "DROP ROW", "TRUNCATE TABLE", "REMOVE *"],
+            correct: 2,
+            explanation: "ត្រឹមត្រូវ! TRUNCATE TABLE លុបទិន្នន័យទាំងអស់ក្នុងតារាងយ៉ាងលឿន និងកំណត់ទំហំទំនេរឡើងវិញ។"
+          };
+          break;
+
+        case 3: // Constraints & Relationships
+          concept = `
+            <p><strong>${title}</strong> (${sub}) គឺជាលក្ខខណ្ឌ (Constraint) ឬទំនាក់ទំនង (Relationship) ដែលជួយធានាថាទិន្នន័យក្នុង Database មានភាពត្រឹមត្រូវ មិនស្ទួន និងមិនដាច់ទំនាក់ទំនងគ្នា (Referential Integrity)។</p>
+            <p>នៅក្នុង Relational Database ការរចនាទំនាក់ទំនង <code>One-to-One</code>, <code>One-to-Many</code> និង <code>Many-to-Many</code> ដោយប្រើ <code>PRIMARY KEY</code> និង <code>FOREIGN KEY</code> គឺជាបេះដូងនៃការរៀបចំទិន្នន័យ។</p>
+          `;
+          mysql = `-- MySQL: ${title}
+CREATE TABLE orders (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  emp_id INT NOT NULL,
+  total_amount DECIMAL(10,2) CHECK (total_amount >= 0),
+  FOREIGN KEY (emp_id) REFERENCES employees(id) ON DELETE CASCADE
+);`;
+          pg = `-- PostgreSQL: ${title}
+CREATE TABLE orders (
+  id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  emp_id INT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  total_amount NUMERIC(10,2) CHECK (total_amount >= 0)
+);`;
+          diff = `
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Syntax ខ្លីជាង៖</strong> ក្នុង PostgreSQL អ្នកអាចសរសេរ <code>REFERENCES table(col)</code> ផ្ទាល់នៅលើជួរឈរតែម្តង ដោយមិនចាំបាច់សរសេរ <code>FOREIGN KEY (...)</code> នៅខាងក្រោមក៏បាន។</li>
+              <li><strong>CHECK Constraint៖</strong> PostgreSQL អនុវត្ត <code>CHECK</code> constraint យ៉ាងតឹងរ៉ឹងតាំងពីជំនាន់ដំបូងៗ (MySQL ទើបតែគាំទ្រពេញលេញចាប់ពី MySQL 8.0.16)។</li>
+            </ul>
+          `;
+          practicePrompt = `សាកល្បងពិនិត្យទំនាក់ទំនងរវាងតារាង <code>orders</code> និង <code>employees</code> តាមរយៈ <code>emp_id</code>។`;
+          practiceSQL = `SELECT o.id AS order_id, e.full_name, o.total_amount, o.status\nFROM orders o\nJOIN employees e ON o.emp_id = e.id;`;
+          quiz = {
+            question: `តើ Referential Action មួយណាដែលលុបទិន្នន័យកូន (Child rows) ដោយស្វ័យប្រវត្តិ នៅពេលទិន្នន័យមេ (Parent row) ត្រូវបានលុប?`,
+            options: ["ON DELETE RESTRICT", "ON DELETE SET NULL", "ON DELETE CASCADE", "ON DELETE NO ACTION"],
+            correct: 2,
+            explanation: "ត្រឹមត្រូវ! ON DELETE CASCADE នឹងលុបទិន្នន័យកូនដែលពាក់ព័ន្ធទាំងអស់ដោយស្វ័យប្រវត្តិ។"
+          };
+          break;
+
+        case 4: // Filtering & Sorting
+          concept = `
+            <p>មេរៀនទី <strong>${String(id).padStart(2, '0')}: ${title}</strong> (${sub}) បង្រៀនអំពីរបៀបច្រោះយកតែទិន្នន័យដែលយើងត្រូវការ ការតម្រៀបលំដាប់ និងការបែងចែកទំព័រ (Pagination)។</p>
+            <p>ការប្រើប្រាស់ <code>WHERE</code>, <code>ORDER BY</code>, <code>LIMIT</code>, <code>OFFSET</code> និង <code>CASE WHEN</code> បានស្ទាត់ជំនាញ នឹងធ្វើឱ្យការទាញទិន្នន័យរបស់អ្នកមានភាពបត់បែនខ្ពស់។</p>
+          `;
+          mysql = `-- MySQL: ${title}
+SELECT full_name, salary,
+  CASE 
+    WHEN salary >= 2000 THEN 'Senior'
+    ELSE 'Standard'
+  END AS level
+FROM employees
+WHERE salary BETWEEN 1000 AND 3000
+ORDER BY salary DESC
+LIMIT 5 OFFSET 0;`;
+          pg = `-- PostgreSQL: ${title} (រួមទាំង DISTINCT ON)
+SELECT DISTINCT ON (dept_id) dept_id, full_name, salary
+FROM employees
+ORDER BY dept_id, salary DESC;`;
+          diff = `
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>DISTINCT ON:</strong> PostgreSQL មាន <code>DISTINCT ON (column)</code> ដែលអាចទាញយកជួរដេកដំបូងគេក្នុងក្រុមនីមួយៗបានយ៉ាងងាយ (MySQL មិនមានទេ ត្រូវប្រើ Window Function <code>ROW_NUMBER()</code> ជំនួស)។</li>
+              <li><strong>NULL Sorting:</strong> ក្នុង PostgreSQL អាចកំណត់ <code>ORDER BY col DESC NULLS LAST</code> ដោយផ្ទាល់។</li>
+            </ul>
+          `;
+          practicePrompt = `សាកល្បងច្រោះបុគ្គលិកដែលមានប្រាក់ខែចាប់ពី 1200 ឡើងទៅ ហើយតម្រៀបពីខ្ពស់ទៅទាប (DESC)!`;
+          practiceSQL = `SELECT full_name, role, salary\nFROM employees\nWHERE salary >= 1200\nORDER BY salary DESC;`;
+          quiz = {
+            question: `តើឃ្លាណាមួយក្នុង PostgreSQL ដែលអាចទាញយកជួរដេកដំបូងគេសម្រាប់ក្រុមនីមួយៗបានដោយផ្ទាល់?`,
+            options: ["UNIQUE ON", "DISTINCT ON (...)", "FIRST BY", "GROUP TOP"],
+            correct: 1,
+            explanation: "ត្រឹមត្រូវ! DISTINCT ON (col) គឺជាលក្ខណៈពិសេសរបស់ PostgreSQL សម្រាប់ទាញយកជួរដេកដំបូងក្នុងក្រុមនីមួយៗ។"
+          };
+          break;
+
+        case 5: // Aggregate Functions
+          concept = `
+            <p><strong>${title}</strong> (${sub}) គឺជាអនុគមន៍គណនាសរុប (Aggregate Functions) ដែលប្រមូលផ្តុំទិន្នន័យពីច្រើនជួរដេក មកគណនាជាលទ្ធផលតែមួយ ដូចជាការរាប់ចំនួន (<code>COUNT</code>) ការបូកសរុប (<code>SUM</code>) និងការរកមធ្យមភាគ (<code>AVG</code>)។</p>
+            <p>ចំណាំ៖ <code>WHERE</code> ច្រោះទិន្នន័យ <strong>មុនពេល</strong> ផ្តុំក្រុម (<code>GROUP BY</code>) ចំណែក <code>HAVING</code> ច្រោះលទ្ធផល <strong>បន្ទាប់ពី</strong> ផ្តុំក្រុមរួច។</p>
+          `;
+          mysql = `-- MySQL: ${title}
+SELECT dept_id, COUNT(*) AS total_emp, AVG(salary) AS avg_salary
+FROM employees
+GROUP BY dept_id
+HAVING COUNT(*) >= 1;`;
+          pg = `-- PostgreSQL: ${title} (ជាមួយ FILTER clause)
+SELECT 
+  dept_id,
+  COUNT(*) AS total_emp,
+  COUNT(*) FILTER (WHERE salary > 1500) AS high_earners,
+  ROUND(AVG(salary), 2) AS avg_salary
+FROM employees
+GROUP BY dept_id
+HAVING COUNT(*) >= 1;`;
+          diff = `
+            <p><strong>FILTER (WHERE ...):</strong> PostgreSQL គាំទ្រឃ្លា <code>COUNT(*) FILTER (WHERE condition)</code> ដែលធ្វើឱ្យការរាប់តាមលក្ខខណ្ឌច្រើនក្នុង Query តែមួយមើលទៅស្អាត និងលឿនជាងការសរសេរ <code>SUM(CASE WHEN ... THEN 1 ELSE 0 END)</code> នៅក្នុង MySQL។</p>
+          `;
+          practicePrompt = `សាកល្បងគណនាចំនួនបុគ្គលិក និងប្រាក់ខែមធ្យមតាមផ្នែកនីមួយៗ (<code>dept_id</code>)!`;
+          practiceSQL = `SELECT dept_id, COUNT(*) AS emp_count, ROUND(AVG(salary), 2) AS avg_salary\nFROM employees\nGROUP BY dept_id;`;
+          quiz = {
+            question: `តើឃ្លាណាមួយត្រូវបានប្រើដើម្បីច្រោះលក្ខខណ្ឌទៅលើលទ្ធផលរបស់ GROUP BY?`,
+            options: ["WHERE", "HAVING", "FILTER BY", "ORDER BY"],
+            correct: 1,
+            explanation: "ត្រឹមត្រូវ! HAVING ត្រូវបានប្រើសម្រាប់ច្រោះក្រុមទិន្នន័យបន្ទាប់ពី GROUP BY ត្រូវបានគណនា។"
+          };
+          break;
+
+        case 6: // JOIN Operations
+          concept = `
+            <p><strong>${title}</strong> (${sub}) គឺជាបច្ចេកទេសភ្ជាប់ទិន្នន័យពីតារាងពីរ ឬច្រើនចូលគ្នា ដោយផ្អែកលើជួរឈរដែលមានទំនាក់ទំនងគ្នា (ជាទូទៅគឺ Primary Key និង Foreign Key)។</p>
+            <p>ការយល់ដឹងពីភាពខុសគ្នារវាង <code>INNER JOIN</code>, <code>LEFT JOIN</code>, <code>RIGHT JOIN</code>, <code>FULL OUTER JOIN</code> និង <code>SELF JOIN</code> គឺជាជំនាញចាំបាច់បំផុតសម្រាប់ SQL Developer។</p>
+          `;
+          mysql = `-- MySQL: ${title}
+SELECT e.full_name, d.dept_name, SUM(o.total_amount) AS total_sales
+FROM employees e
+INNER JOIN departments d ON e.dept_id = d.id
+LEFT JOIN orders o ON e.id = o.emp_id
+GROUP BY e.id, e.full_name, d.dept_name;`;
+          pg = `-- PostgreSQL: ${title}
+SELECT e.full_name, d.dept_name, COALESCE(SUM(o.total_amount), 0) AS total_sales
+FROM employees e
+INNER JOIN departments d ON e.dept_id = d.id
+LEFT JOIN orders o ON e.id = o.emp_id
+GROUP BY e.id, d.dept_name;`;
+          diff = `
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>FULL OUTER JOIN:</strong> មានតែក្នុង PostgreSQL ប៉ុណ្ណោះ (MySQL មិនមានផ្ទាល់ទេ)។</li>
+              <li><strong>GROUP BY ជាមួយ JOIN:</strong> ក្នុង PostgreSQL ប្រសិនបើអ្នក <code>GROUP BY e.id</code> (ដែលជា Primary Key) អ្នកអាច <code>SELECT e.full_name, e.salary</code> ដោយមិនចាំបាច់សរសេរឈ្មោះជួរឈរទាំងអស់ក្នុង <code>GROUP BY</code> ឡើយ។</li>
+            </ul>
+          `;
+          practicePrompt = `សាកល្បងភ្ជាប់តារាង <code>employees</code>, <code>departments</code> និង <code>orders</code> ដើម្បីមើលការលក់សរុបរបស់បុគ្គលិកម្នាក់ៗ!`;
+          practiceSQL = `SELECT e.full_name, d.dept_name, COALESCE(SUM(o.total_amount), 0) AS total_orders\nFROM employees e\nLEFT JOIN departments d ON e.dept_id = d.id\nLEFT JOIN orders o ON e.id = o.emp_id\nGROUP BY e.id, e.full_name, d.dept_name;`;
+          quiz = {
+            question: `តើ JOIN ប្រភេទណាដែលរក្សាទុកជួរដេកទាំងអស់ពីតារាងខាងឆ្វេង ទោះបីជាគ្មានទិន្នន័យផ្គូផ្គងនៅតារាងខាងស្តាំក៏ដោយ?`,
+            options: ["INNER JOIN", "LEFT JOIN", "CROSS JOIN", "INTERSECT"],
+            correct: 1,
+            explanation: "ត្រឹមត្រូវ! LEFT JOIN (ឬ LEFT OUTER JOIN) នឹងបង្ហាញទិន្នន័យទាំងអស់ពីតារាងខាងឆ្វេងជានិច្ច។"
+          };
+          break;
+
+        case 7: // Intermediate SQL
+          concept = `
+            <p><strong>${title}</strong> (${sub}) គឺជាបច្ចេកទេស SQL កម្រិតមធ្យមដែលជួយដោះស្រាយបញ្ហាវិភាគទិន្នន័យស្មុគស្មាញ ដូចជាការប្រើ <strong>CTE (WITH)</strong> ដើម្បីបំបែក Query ធំឱ្យងាយអាន ឬប្រើ <strong>Window Functions</strong> (<code>ROW_NUMBER</code>, <code>RANK</code>, <code>LAG</code>, <code>LEAD</code>) ដើម្បីគណនាចំណាត់ថ្នាក់ដោយមិនបាត់បង់ជួរដេកដើម។</p>
+          `;
+          mysql = `-- MySQL 8.0+: ${title}
+WITH RankedEmp AS (
+  SELECT full_name, dept_id, salary,
+         RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk
+  FROM employees
+)
+SELECT * FROM RankedEmp WHERE rnk = 1;`;
+          pg = `-- PostgreSQL: ${title}
+WITH RankedEmp AS (
+  SELECT full_name, dept_id, salary,
+         RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk
+  FROM employees
+)
+SELECT * FROM RankedEmp WHERE rnk = 1;`;
+          diff = `
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Set Operators:</strong> PostgreSQL គាំទ្រ <code>UNION</code>, <code>INTERSECT</code> និង <code>EXCEPT</code> តាំងពីយូរមកហើយ (MySQL ទើបតែបន្ថែម <code>INTERSECT</code> និង <code>EXCEPT</code> នៅជំនាន់ 8.0.31)។</li>
+              <li><strong>Writable CTEs:</strong> PostgreSQL អនុញ្ញាតឱ្យប្រើ <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> នៅខាងក្នុង <code>WITH (...)</code> CTE បាន ខណៈ MySQL អនុញ្ញាតតែ <code>SELECT</code> ប៉ុណ្ណោះ។</li>
+            </ul>
+          `;
+          practicePrompt = `សាកល្បងប្រើ Window Function <code>RANK() OVER (ORDER BY salary DESC)</code> ដើម្បីរៀបចំណាត់ថ្នាក់ប្រាក់ខែបុគ្គលិក!`;
+          practiceSQL = `SELECT full_name, role, salary,\n       RANK() OVER (ORDER BY salary DESC) AS salary_rank\nFROM employees;`;
+          quiz = {
+            question: `តើពាក្យគន្លឹះអ្វីដែលប្រើសម្រាប់បង្កើត Common Table Expression (CTE)?`,
+            options: ["TEMP TABLE", "WITH", "DEFINE", "SUBQUERY AS"],
+            correct: 1,
+            explanation: "ត្រឹមត្រូវ! យើងប្រើពាក្យគន្លឹះ WITH cte_name AS (...) ដើម្បីបង្កើត CTE។"
+          };
+          break;
+
+        case 8: // PostgreSQL Special Features
+          concept = `
+            <p><strong>${title}</strong> (${sub}) គឺជាលក្ខណៈពិសេសដ៏សម្បូរបែបរបស់ PostgreSQL ដែលធ្វើឱ្យវាលើសពី Database ធម្មតា។ PostgreSQL អាចរក្សាទុកទិន្នន័យជា <code>ARRAY</code>, <code>JSONB</code>, <code>UUID</code>, <code>ENUM</code> និងមានមុខងារ <strong>Full Text Search</strong> ភ្ជាប់មកជាមួយស្រាប់ដោយមិនបាច់ដំឡើងកម្មវិធីបន្ថែម។</p>
+          `;
+          mysql = `-- MySQL: ${title}
+SELECT CONCAT(full_name, ' - ', role) AS info,
+       COALESCE(NULL, 'N/A') AS fallback,
+       UUID() AS unique_id
+FROM employees LIMIT 3;`;
+          pg = `-- PostgreSQL: ${title}
+SELECT full_name || ' - ' || role AS info,
+       COALESCE(NULL, 'N/A') AS fallback,
+       gen_random_uuid() AS unique_id,
+       ARRAY['SQL', 'PostgreSQL'] AS skills
+FROM employees LIMIT 3;`;
+          diff = `
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>ARRAY Type:</strong> PostgreSQL អាចបង្កើតជួរឈរជា Array (ឧ. <code>TEXT[]</code> ឬ <code>INT[]</code>) ដោយផ្ទាល់ ខណៈ MySQL មិនមានប្រភេទទិន្នន័យ Array ទេ។</li>
+              <li><strong>Type Casting:</strong> PostgreSQL មានសញ្ញាកាត់ <code>::</code> ដ៏ខ្លី (ឧ. <code>'2026-01-01'::DATE</code>)។</li>
+            </ul>
+          `;
+          practicePrompt = `សាកល្បងប្រើ <code>COALESCE()</code> និង <code>UPPER()</code> ដើម្បីបម្លែងឈ្មោះបុគ្គលិកជាអក្សរធំ!`;
+          practiceSQL = `SELECT UPPER(full_name) AS upper_name, COALESCE(role, 'Staff') AS position\nFROM employees;`;
+          quiz = {
+            question: `តើសញ្ញាកាត់ (Shorthand Operator) អ្វីដែល PostgreSQL ប្រើសម្រាប់បម្លែងប្រភេទទិន្នន័យ (Type Casting)?`,
+            options: ["->", "::", "=>", "@@"],
+            correct: 1,
+            explanation: "ត្រឹមត្រូវ! សញ្ញា :: ត្រូវបានប្រើសម្រាប់ Type Casting ក្នុង PostgreSQL ឧទាហរណ៍ '123'::INTEGER។"
+          };
+          break;
+
+        case 9: // Database Objects & Indexes
+          concept = `
+            <p><strong>${title}</strong> (${sub}) និយាយអំពីវត្ថុសំខាន់ៗក្នុង Database ដូចជា <strong>Schemas</strong>, <strong>Views</strong>, <strong>Materialized Views</strong> និងប្រភេទ <strong>Indexes</strong> ផ្សេងៗ (B-Tree, Hash, GIN, GiST, BRIN) ព្រមទាំងការវិភាគល្បឿនដោយប្រើ <code>EXPLAIN ANALYZE</code>។</p>
+          `;
+          mysql = `-- MySQL: ${title}
+CREATE VIEW high_paid_emp AS
+SELECT id, full_name, salary FROM employees WHERE salary > 1500;
+
+CREATE INDEX idx_emp_name ON employees(full_name);
+EXPLAIN SELECT * FROM employees WHERE full_name = 'Sokha Chan';`;
+          pg = `-- PostgreSQL: ${title}
+CREATE MATERIALIZED VIEW mv_dept_stats AS
+SELECT dept_id, COUNT(*) AS cnt, SUM(salary) AS total_sal
+FROM employees GROUP BY dept_id;
+
+CREATE INDEX idx_emp_name ON employees(full_name);
+EXPLAIN ANALYZE SELECT * FROM employees WHERE full_name = 'Sokha Chan';`;
+          diff = `
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Materialized Views:</strong> PostgreSQL គាំទ្រ <code>CREATE MATERIALIZED VIEW</code> ដោយផ្ទាល់ (រក្សាទុកលទ្ធផលលើ Disk ហើយអាច <code>REFRESH MATERIALIZED VIEW</code>) ចំណែក MySQL មិនមាន Materialized View ផ្ទាល់ទេ។</li>
+              <li><strong>Index Types:</strong> PostgreSQL មាន Index ច្រើនប្រភេទដូចជា <code>GIN</code> (សម្រាប់ JSONB/Array), <code>GiST</code>, <code>BRIN</code> និង <code>Partial Index</code>។</li>
+            </ul>
+          `;
+          practicePrompt = `សាកល្បងប្រើ <code>EXPLAIN QUERY PLAN</code> ដើម្បីមើលរបៀបដែល Database ស្វែងរកទិន្នន័យ!`;
+          practiceSQL = `EXPLAIN QUERY PLAN SELECT * FROM employees WHERE dept_id = 1;`;
+          quiz = {
+            question: `តើ Index ប្រភេទណារបស់ PostgreSQL ដែលស័ក្តិសមបំផុតសម្រាប់ទិន្នន័យ JSONB, ARRAY និង Full Text Search?`,
+            options: ["Hash Index", "GIN Index", "BRIN Index", "B-Tree Index"],
+            correct: 1,
+            explanation: "ត្រឹមត្រូវ! GIN (Generalized Inverted Index) ត្រូវបានរចនាឡើងជាពិសេសសម្រាប់ JSONB, Array និង Full Text Search។"
+          };
+          break;
+
+        case 10: // Transactions
+          concept = `
+            <p><strong>${title}</strong> (${sub}) ធានាថាប្រតិបត្តិការទិន្នន័យសំខាន់ៗ (ដូចជាការផ្ទេរប្រាក់ពីគណនីមួយទៅគណនីមួយ) ត្រូវបានអនុវត្តដោយជោគជ័យទាំងស្រុង (<code>COMMIT</code>) ឬត្រឡប់ក្រោយវិញទាំងអស់ (<code>ROLLBACK</code>) ប្រសិនបើមានកំហុសកើតឡើង ដោយគោរពតាមគោលការណ៍ <strong>ACID</strong>។</p>
+          `;
+          mysql = `-- MySQL: ${title}
+START TRANSACTION;
+UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+SAVEPOINT sp1;
+UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+COMMIT;`;
+          pg = `-- PostgreSQL: ${title}
+BEGIN;
+UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+SAVEPOINT sp1;
+UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+COMMIT;`;
+          diff = `
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Transactional DDL:</strong> ក្នុង PostgreSQL សូម្បីតែ <code>CREATE TABLE</code>, <code>ALTER TABLE</code> ឬ <code>DROP TABLE</code> ក៏អាចធ្វើ <code>ROLLBACK</code> បានដែរនៅក្នុង Transaction! រីឯ MySQL នឹងធ្វើ Auto-commit ភ្លាមៗពេលរត់ពាក្យបញ្ជា DDL។</li>
+              <li><strong>MVCC:</strong> PostgreSQL ប្រើ MVCC (Multi-Version Concurrency Control) យ៉ាងមានប្រសិទ្ធភាព ដែលអ្នកអានមិនរាំងស្ទះអ្នកសរសេរឡើយ។</li>
+            </ul>
+          `;
+          practicePrompt = `សាកល្បងអនុវត្ត Transaction ដោយប្រើ <code>BEGIN;</code> និង <code>ROLLBACK;</code> ដើម្បីមើលថាទិន្នន័យមិនត្រូវបានកែប្រែឡើយ!`;
+          practiceSQL = `BEGIN;\nUPDATE employees SET salary = 99999 WHERE id = 1;\nROLLBACK;\nSELECT id, full_name, salary FROM employees WHERE id = 1;`;
+          quiz = {
+            question: `តើអក្សរ 'A' នៅក្នុងពាក្យកាត់ ACID តំណាងឱ្យអ្វី?`,
+            options: ["Authentication", "Atomicity (ធ្វើទាំងអស់ ឬមិនធ្វើសោះ)", "Availability", "Authorization"],
+            correct: 1,
+            explanation: "ត្រឹមត្រូវ! Atomicity មានន័យថាប្រតិបត្តិការទាំងមូលត្រូវតែជោគជ័យទាំងស្រុង ឬបរាជ័យទាំងស្រុង (All or Nothing)។"
+          };
+          break;
+
+        case 11: // Advanced PostgreSQL
+          concept = `
+            <p><strong>${title}</strong> (${sub}) គឺជាសមត្ថភាពកម្រិតខ្ពស់របស់ PostgreSQL ដែលអនុញ្ញាតឱ្យអ្នកសរសេរ Logic ស្មុគស្មាញផ្ទាល់នៅក្នុង Database តាមរយៈ <strong>PL/pgSQL</strong>, <strong>Functions</strong>, <strong>Stored Procedures</strong>, <strong>Triggers</strong> និង <strong>Table Partitioning</strong>។</p>
+          `;
+          mysql = `-- MySQL: Stored Function & Trigger
+DELIMITER //
+CREATE FUNCTION add_tax(price DECIMAL(10,2)) RETURNS DECIMAL(10,2)
+DETERMINISTIC
+BEGIN
+  RETURN price * 1.10;
+END //
+DELIMITER ;`;
+          pg = `-- PostgreSQL: PL/pgSQL Function (មិនចាំបាច់ប្តូរ DELIMITER ទេ ប្រើ $$)
+CREATE OR REPLACE FUNCTION add_tax(price NUMERIC)
+RETURNS NUMERIC AS $$
+BEGIN
+  RETURN price * 1.10;
+END;
+$$ LANGUAGE plpgsql;`;
+          diff = `
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Dollar Quoting ($$):</strong> PostgreSQL ប្រើ <code>$$ ... $$</code> ដើម្បីព័ទ្ធកូដ Function ធ្វើឱ្យមិនចាំបាច់ប្តូរ <code>DELIMITER</code> ដូច MySQL ឡើយ។</li>
+              <li><strong>ភាសាច្រើនជម្រើស៖</strong> ក្រៅពី <code>PL/pgSQL</code> PostgreSQL អាចសរសេរ Function ជា Python (<code>PL/Python</code>), JavaScript (<code>PL/V8</code>) ឬ SQL បាន។</li>
+            </ul>
+          `;
+          practicePrompt = `សាកល្បងគណនាតម្លៃបូកពន្ធ 10% លើផលិតផលក្នុងតារាង <code>products</code> ដោយប្រើ SQL Expression!`;
+          practiceSQL = `SELECT name, price, ROUND(price * 1.10, 2) AS price_with_tax FROM products;`;
+          quiz = {
+            question: `តើភាសាសរសេរកម្មវិធី Procedural Language ស្តង់ដាររបស់ PostgreSQL មានឈ្មោះអ្វី?`,
+            options: ["T-SQL", "PL/SQL", "PL/pgSQL", "PgScript"],
+            correct: 2,
+            explanation: "ត្រឹមត្រូវ! PL/pgSQL គឺជាភាសាសរសេរកម្មវិធីភ្ជាប់មកជាមួយ PostgreSQL សម្រាប់បង្កើត Functions, Procedures និង Triggers។"
+          };
+          break;
+
+        case 12: // Administration & Security
+          concept = `
+            <p><strong>${title}</strong> (${sub}) ផ្តោតលើតួនាទីរបស់ Database Administrator (DBA) ក្នុងការគ្រប់គ្រងសិទ្ធិអ្នកប្រើប្រាស់ (<code>ROLE</code>, <code>GRANT</code>, <code>REVOKE</code>), ការកំណត់សុវត្ថិភាព (<code>pg_hba.conf</code>), ការបម្រុងទុកទិន្នន័យ (<code>pg_dump</code>) និងការថែទាំល្បឿនដោយ <code>VACUUM ANALYZE</code>។</p>
+          `;
+          mysql = `-- MySQL: User & Backup
+CREATE USER 'analyst'@'localhost' IDENTIFIED BY 'StrongPass123!';
+GRANT SELECT ON company_db.* TO 'analyst'@'localhost';
+-- Terminal Backup:
+-- mysqldump -u root -p company_db > backup.sql`;
+          pg = `-- PostgreSQL: Role & Backup
+CREATE ROLE analyst WITH LOGIN PASSWORD 'StrongPass123!';
+GRANT CONNECT ON DATABASE company_db TO analyst;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO analyst;
+-- Terminal Backup:
+-- pg_dump -Fc -d company_db -f backup.dump`;
+          diff = `
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Users & Roles:</strong> PostgreSQL បង្រួម User និង Group ចូលគ្នាជាគោលគំនិតតែមួយហៅថា <strong>ROLE</strong> (Role ដែលមានសិទ្ធិ <code>LOGIN</code> គឺជា User)។</li>
+              <li><strong>VACUUM:</strong> ដោយសារ MVCC របស់ PostgreSQL ទិន្នន័យចាស់ដែលបាន Update/Delete ត្រូវសម្អាតដោយ <code>VACUUM</code> (Autovacuum ដំណើរការស្វ័យប្រវត្តិ)។</li>
+            </ul>
+          `;
+          practicePrompt = `សាកល្បងពិនិត្យមើលតារាងទាំងអស់ដែលមានក្នុង Database បច្ចុប្បន្នតាមរយៈ System Catalog!`;
+          practiceSQL = `SELECT name FROM sqlite_master WHERE type = 'table';`;
+          quiz = {
+            question: `តើពាក្យបញ្ជា CLI ណាមួយត្រូវបានប្រើសម្រាប់ Backup មូលដ្ឋានទិន្នន័យ PostgreSQL?`,
+            options: ["mysqldump", "pg_dump", "pg_export", "pg_save"],
+            correct: 1,
+            explanation: "ត្រឹមត្រូវ! pg_dump ប្រើសម្រាប់ Backup និង pg_restore ប្រើសម្រាប់ស្តារទិន្នន័យត្រឡប់មកវិញ។"
+          };
+          break;
+
+        case 13: // Programming Integration
+        default:
+          concept = `
+            <p><strong>${title}</strong> (${sub}) បង្ហាញពីរបៀបភ្ជាប់ PostgreSQL ទៅកាន់កម្មវិធីពិតប្រាកដ (Python, PHP, Laravel, Node.js, REST API) ប្រកបដោយសុវត្ថិភាព និងប្រសិទ្ធភាពខ្ពស់ តាមរយៈ <strong>Connection Pooling</strong>, <strong>Prepared Statements</strong> និងការការពារ <strong>SQL Injection</strong>។</p>
+          `;
+          mysql = `# Python ភ្ជាប់ MySQL ដោយការពារ SQL Injection (ប្រើ %s)
+cursor.execute("SELECT * FROM employees WHERE id = %s", (emp_id,))`;
+          pg = `# Python (psycopg3) ភ្ជាប់ PostgreSQL ដោយការពារ SQL Injection
+with psycopg.connect("dbname=company_db user=postgres") as conn:
+    with conn.cursor() as cur:
+        cur.execute("SELECT * FROM employees WHERE id = %s", (emp_id,))
+        row = cur.fetchone()`;
+          diff = `
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li><strong>Placeholder Parameters:</strong> ក្នុង PostgreSQL ដើម (Native) ប្រើ <code>$1, $2, $3</code> សម្រាប់ Prepared Statements (ចំណែក Driver ដូចជា psycopg បម្លែង <code>%s</code> ទៅជា <code>$1</code> ដោយស្វ័យប្រវត្តិ)។</li>
+              <li><strong>Connection Pooling:</strong> ដោយសារ PostgreSQL បង្កើត OS Process ថ្មីសម្រាប់ Connection នីមួយៗ ការប្រើ Connection Pool (ដូចជា PgBouncer ឬ SQLAlchemy Pool) គឺសំខាន់ខ្លាំងណាស់នៅពេលមានអ្នកប្រើប្រាស់ច្រើន។</li>
+            </ul>
+          `;
+          practicePrompt = `សាកល្បងសរសេរ Query ទាញយកទិន្នន័យសម្រាប់ REST API Endpoint <code>GET /api/employees</code>!`;
+          practiceSQL = `SELECT id, full_name, role, salary FROM employees ORDER BY id ASC;`;
+          quiz = {
+            question: `តើវិធីសាស្ត្រណាមួយដែលមានប្រសិទ្ធភាពបំផុតក្នុងការការពារការវាយប្រហារ SQL Injection?`,
+            options: [
+              "តភ្ជាប់ String ដោយប្រើសញ្ញា +",
+              "ប្រើ Parameterized Queries / Prepared Statements",
+              "លាក់ឈ្មោះ Database",
+              "ប្រើតែអក្សរធំក្នុង SQL"
+            ],
+            correct: 1,
+            explanation: "ត្រឹមត្រូវ! Parameterized Queries (Prepared Statements) បំបែកកូដ SQL ចេញពីទិន្នន័យបញ្ចូលរបស់អ្នកប្រើ ការពារ SQL Injection បាន ១០០%។"
+          };
+          break;
+      }
+
+      return {
+        ...topic,
+        partTitle: partObj.title,
+        partKhTitle: partObj.khTitle,
+        concept,
+        mysql,
+        pg,
+        diff,
+        practicePrompt,
+        practiceSQL,
+        quiz
+      };
+    }
+
+    // =========================================================================
+    // 2. IN-BROWSER SQL ENGINE (SQL.JS WASM) WITH SEEDED KHMER/TECH DATABASE
+    // =========================================================================
+    let db = null;
+    let SQL = null;
+
+    async function initSqlEngine() {
+      try {
+        SQL = await initSqlJs({
+          locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}`
+        });
+        seedDatabase();
+      } catch (err) {
+        console.error("SQL.js failed to load:", err);
+        document.getElementById("sqlOutputContainer").innerHTML =
+          `<div class="p-3 rounded-xl bg-rose-500/10 text-rose-500 text-xs">មិនអាចផ្ទុក SQL Engine បានទេ សូមពិនិត្យការភ្ជាប់អ៊ីនធឺណិតរបស់អ្នក។</div>`;
+      }
+    }
+
+    function seedDatabase() {
+      if (!SQL) return;
+      db = new SQL.Database();
+      db.run(`
+        CREATE TABLE departments (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          dept_name TEXT NOT NULL,
+          location TEXT NOT NULL
+        );
+
+        INSERT INTO departments (dept_name, location) VALUES
+          ('Engineering', 'Phnom Penh'),
+          ('Product & Design', 'Phnom Penh'),
+          ('Sales & Marketing', 'Siem Reap'),
+          ('Operations', 'Battambang');
+
+        CREATE TABLE employees (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          full_name TEXT NOT NULL,
+          role TEXT NOT NULL,
+          dept_id INTEGER,
+          salary REAL NOT NULL,
+          hire_date TEXT,
+          FOREIGN KEY (dept_id) REFERENCES departments(id)
+        );
+
+        INSERT INTO employees (full_name, role, dept_id, salary, hire_date) VALUES
+          ('Sokha Chan', 'Senior Backend Engineer', 1, 2400.00, '2022-03-15'),
+          ('Dara Kem', 'Database Administrator', 1, 2200.00, '2022-06-01'),
+          ('Bopha Meas', 'UI/UX Designer', 2, 1450.00, '2023-01-10'),
+          ('Visal Lim', 'Full-Stack Developer', 1, 1800.00, '2023-04-20'),
+          ('Sreyneang Pov', 'Marketing Lead', 3, 1600.00, '2022-11-05'),
+          ('Rithy Tep', 'Sales Executive', 3, 1100.00, '2024-02-12'),
+          ('Chanthou Sun', 'Operations Specialist', 4, 1250.00, '2023-08-19');
+
+        CREATE TABLE products (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          category TEXT NOT NULL,
+          price REAL NOT NULL,
+          stock INTEGER NOT NULL
+        );
+
+        INSERT INTO products (name, category, price, stock) VALUES
+          ('Cloud Server Pro', 'Infrastructure', 120.00, 50),
+          ('Managed PostgreSQL DB', 'Database', 85.00, 100),
+          ('Enterprise Security Suite', 'Security', 250.00, 30),
+          ('API Gateway License', 'Networking', 60.00, 80);
+
+        CREATE TABLE orders (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          emp_id INTEGER,
+          product_id INTEGER,
+          quantity INTEGER NOT NULL,
+          total_amount REAL NOT NULL,
+          status TEXT NOT NULL,
+          order_date TEXT
+        );
+
+        INSERT INTO orders (emp_id, product_id, quantity, total_amount, status, order_date) VALUES
+          (5, 1, 2, 240.00, 'completed', '2026-01-15'),
+          (6, 2, 3, 255.00, 'completed', '2026-01-20'),
+          (5, 3, 1, 250.00, 'completed', '2026-02-02'),
+          (6, 4, 4, 240.00, 'pending', '2026-02-14'),
+          (1, 2, 1, 85.00, 'cancelled', '2026-02-18');
+      `);
+    }
+
+    function resetSandboxDB() {
+      seedDatabase();
+      showToast("បានស្តារទិន្នន័យគំរូឡើងវិញដោយជោគជ័យ!");
+      runSandboxSQL();
+    }
+
+    function showSchemaHint() {
+      const schemaSQL = `SELECT name AS table_name, sql AS definition FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';`;
+      document.getElementById("sqlSandboxEditor").value = schemaSQL;
+      runSandboxSQL();
+    }
+
+    function loadPgToSandbox() {
+      const raw = document.getElementById("pgCodeRaw").value;
+      document.getElementById("sqlSandboxEditor").value = raw;
+      document.getElementById("step-5").scrollIntoView({ behavior: "smooth" });
+      showToast("បានចម្លងកូដ PostgreSQL ទៅកាន់កន្លែងអនុវត្ត!");
+    }
+
+    function runSandboxSQL() {
+      const outputEl = document.getElementById("sqlOutputContainer");
+      if (!db) {
+        outputEl.innerHTML = `<div class="p-3 rounded-xl bg-amber-500/10 text-amber-500 text-xs">កំពុងដំណើរការ SQL Engine សូមរង់ចាំមួយភ្លែត...</div>`;
+        return;
+      }
+
+      let query = document.getElementById("sqlSandboxEditor").value.trim();
+      if (!query) {
+        outputEl.innerHTML = `<div class="p-3 rounded-xl bg-amber-500/10 text-amber-500 text-xs">សូមបញ្ចូលកូដ SQL ជាមុនសិន។</div>`;
+        return;
+      }
+
+      // Light compatibility translation so common PostgreSQL syntax works smoothly in the browser sandbox
+      const normalizedQuery = query
+        .replace(/\bILIKE\b/gi, "LIKE")
+        .replace(/\bSERIAL\b/gi, "INTEGER")
+        .replace(/\bGENERATED\s+(ALWAYS|BY\s+DEFAULT)\s+AS\s+IDENTITY\b/gi, "")
+        .replace(/\bNOW\(\)/gi, "datetime('now')")
+        .replace(/::\s*(INTEGER|INT|TEXT|VARCHAR|NUMERIC|REAL|DATE)/gi, "");
+
+      try {
+        const results = db.exec(normalizedQuery);
+        if (results.length === 0) {
+          const modified = db.getRowsModified();
+          outputEl.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm flex items-center gap-2">
+              <span class="font-medium">✓ ប្រតិបត្តិការជោគជ័យ!</span>
+              <span>ចំនួនជួរដេកដែលបានកែប្រែ៖ <strong>${modified}</strong></span>
+            </div>
+          `;
+          return;
+        }
+
+        // Render all result tables
+        let html = "";
+        results.forEach((res, idx) => {
+          html += `
+            <div class="mb-3 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <div class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-500 dark:text-slate-400 flex justify-between">
+                <span>លទ្ធផលតារាងទី ${idx + 1}</span>
+                <span>${res.values.length} ជួរដេក (rows)</span>
+              </div>
+              <table class="w-full text-left border-collapse text-xs sm:text-sm font-mono">
+                <thead>
+                  <tr class="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-pg-light">
+                    ${res.columns.map(col => `<th class="p-2.5 font-medium">${escapeHtml(col)}</th>`).join("")}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                  ${res.values.map(row => `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      ${row.map(val => `<td class="p-2.5 text-slate-700 dark:text-slate-300">${val === null ? '<span class="text-slate-400">NULL</span>' : escapeHtml(String(val))}</td>`).join("")}
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          `;
+        });
+        outputEl.innerHTML = html;
+      } catch (err) {
+        outputEl.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs sm:text-sm">
+            <p class="font-medium mb-1">❌ កំហុស SQL Syntax (SQL Error):</p>
+            <code class="text-xs">${escapeHtml(err.message)}</code>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT, PROGRESS TRACKING & UI RENDERING
+    // =========================================================================
+    const STORAGE_KEY_PROGRESS = "pg_khmer_completed_lessons_v1";
+    const STORAGE_KEY_CURRENT = "pg_khmer_current_lesson_v1";
+
+    let completedLessons = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "[]"));
+    let currentLessonId = parseInt(localStorage.getItem(STORAGE_KEY_CURRENT) || "1", 10);
+    if (currentLessonId < 1 || currentLessonId > 136) currentLessonId = 1;
+
+    let expandedParts = new Set([1]); // Default expand Part 1 + active lesson's part
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify([...completedLessons]));
+      localStorage.setItem(STORAGE_KEY_CURRENT, String(currentLessonId));
+    }
+
+    function updateProgressUI() {
+      const count = completedLessons.size;
+      const pct = Math.round((count / 136) * 100);
+      document.getElementById("headerProgressText").textContent = `${count} / 136`;
+      document.getElementById("sidebarProgressPct").textContent = `${pct}%`;
+      document.getElementById("sidebarProgressBar").style.width = `${pct}%`;
+      const mobileBar = document.getElementById("mobileTopProgressBar");
+      if (mobileBar) mobileBar.style.width = `${pct}%`;
+    }
+
+    function renderSidebar(searchTerm = "") {
+      const nav = document.getElementById("roadmapNav");
+      const query = searchTerm.trim().toLowerCase();
+      const currentTopic = RAW_TOPICS.find(t => t.id === currentLessonId);
+      if (currentTopic) expandedParts.add(currentTopic.part);
+
+      let html = "";
+      ROADMAP_PARTS.forEach(part => {
+        const partTopics = RAW_TOPICS.filter(t => t.part === part.id).filter(t => {
+          if (!query) return true;
+          const numStr = String(t.id).padStart(2, '0');
+          return (
+            t.title.toLowerCase().includes(query) ||
+            t.sub.toLowerCase().includes(query) ||
+            numStr.includes(query) ||
+            part.title.toLowerCase().includes(query) ||
+            part.khTitle.toLowerCase().includes(query)
+          );
+        });
+
+        if (partTopics.length === 0) return;
+
+        const isExpanded = query.length > 0 || expandedParts.has(part.id);
+        const completedInPart = RAW_TOPICS.filter(t => t.part === part.id && completedLessons.has(t.id)).length;
+        const totalInPart = RAW_TOPICS.filter(t => t.part === part.id).length;
+
+        html += `
+          <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden bg-slate-50/50 dark:bg-slate-900/50">
+            <button onclick="togglePart(${part.id})" class="w-full flex items-center justify-between p-2.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
+              <div class="min-w-0 pr-2">
+                <div class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">${part.title}</div>
+                <div class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">${part.khTitle}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${completedInPart}/${totalInPart}</span>
+                <svg class="w-4 h-4 text-slate-400 transform transition-transform ${isExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </div>
+            </button>
+            <div class="${isExpanded ? 'block' : 'hidden'} border-t border-slate-200/70 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800/60">
+              ${partTopics.map(t => {
+                const isActive = t.id === currentLessonId;
+                const isDone = completedLessons.has(t.id);
+                const num = String(t.id).padStart(2, '0');
+                return `
+                  <button onclick="selectLesson(${t.id})" class="w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs transition ${
+                    isActive
+                      ? 'bg-pg text-white font-medium'
+                      : 'text-slate-700 dark:text-slate-300 font-normal hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }">
+                    <span class="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-mono shrink-0 ${
+                      isDone
+                        ? (isActive ? 'bg-white text-pg font-medium' : 'bg-emerald-500/20 text-emerald-500 font-medium')
+                        : (isActive ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-500')
+                    }">
+                      ${isDone ? '✓' : num}
+                    </span>
+                    <span class="truncate flex-1">${t.title}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      });
+
+      nav.innerHTML = html || `<div class="p-4 text-center text-xs text-slate-500">រកមិនឃើញមេរៀនដែលត្រូវនឹងពាក្យស្វែងរកទេ។</div>`;
+    }
+
+    function togglePart(partId) {
+      if (expandedParts.has(partId)) {
+        expandedParts.delete(partId);
+      } else {
+        expandedParts.add(partId);
+      }
+      renderSidebar(document.getElementById("topicSearchInput").value);
+    }
+
+    function selectLesson(id) {
+      currentLessonId = id;
+      saveState();
+      renderLesson(id);
+      renderSidebar(document.getElementById("topicSearchInput").value);
+      // Close mobile sidebar if open (< 1024px)
+      if (window.innerWidth < 1024) {
+        closeMobileSidebar();
+      }
+      const mainScroll = document.getElementById("mainScrollArea");
+      if (mainScroll) {
+        mainScroll.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function navigateLesson(delta) {
+      const nextId = currentLessonId + delta;
+      if (nextId >= 1 && nextId <= 136) {
+        selectLesson(nextId);
+      }
+    }
+
+    function toggleCurrentLessonComplete() {
+      if (completedLessons.has(currentLessonId)) {
+        completedLessons.delete(currentLessonId);
+        showToast("បានដកសញ្ញាបញ្ចប់មេរៀនចេញ។");
+      } else {
+        completedLessons.add(currentLessonId);
+        showToast("អបអរសាទរ! បានកត់ត្រាថាអ្នកបានបញ្ចប់មេរៀននេះរួចរាល់។");
+      }
+      saveState();
+      updateProgressUI();
+      renderLesson(currentLessonId);
+      renderSidebar(document.getElementById("topicSearchInput").value);
+    }
+
+    function renderLesson(id) {
+      const lesson = getLessonData(id);
+      const numStr = String(lesson.id).padStart(2, '0');
+      const isDone = completedLessons.has(lesson.id);
+
+      document.getElementById("lessonPartBadge").textContent = `${lesson.partTitle} (${lesson.partKhTitle})`;
+      document.getElementById("lessonNumberBadge").textContent = `#${numStr} / 136`;
+      document.getElementById("lessonTitle").textContent = `${numStr}. ${lesson.title}`;
+      document.getElementById("lessonSubtitle").textContent = lesson.sub;
+      const navBreadcrumb = document.getElementById("navBreadcrumbText");
+      if (navBreadcrumb) {
+        navBreadcrumb.textContent = `${numStr}. ${lesson.title}`;
+      }
+
+      // Status Badge
+      const statusBadge = document.getElementById("lessonStatusBadge");
+      const manualBtn = document.getElementById("markCompleteManualBtn");
+      if (isDone) {
+        statusBadge.className = "flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30";
+        statusBadge.innerHTML = `<span>✓ បានបញ្ចប់មេរៀន</span>`;
+        manualBtn.textContent = "✓ បានបញ្ចប់ (ចុចដើម្បីដកចេញ)";
+      } else {
+        statusBadge.className = "flex items-center gap-1.5 text-xs font-normal px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500";
+        statusBadge.innerHTML = `<span>កំពុងសិក្សា</span>`;
+        manualBtn.textContent = "✓ គូសចំណាំថាបានរៀនរួច";
+      }
+
+      // Step 1: Concept
+      document.getElementById("step1Content").innerHTML = lesson.concept;
+
+      // Step 2: MySQL Syntax
+      document.getElementById("mysqlCodeRaw").value = lesson.mysql;
+      document.getElementById("mysqlCodeDisplay").innerHTML = highlightSQL(lesson.mysql);
+
+      // Step 3: PostgreSQL Syntax
+      document.getElementById("pgCodeRaw").value = lesson.pg;
+      document.getElementById("pgCodeDisplay").innerHTML = highlightSQL(lesson.pg);
+
+      // Step 4: Differences
+      document.getElementById("step4Content").innerHTML = lesson.diff;
+
+      // Step 5: Practice Sandbox
+      document.getElementById("practicePromptBox").innerHTML = `<strong>🎯 លំហាត់អនុវត្ត៖</strong> ${lesson.practicePrompt}`;
+      document.getElementById("sqlSandboxEditor").value = lesson.practiceSQL;
+      document.getElementById("sqlOutputContainer").innerHTML = `<div class="text-xs text-slate-500 dark:text-slate-400">ចុចប៊ូតុង "ដំណើរការ SQL (Run)" ដើម្បីមើលលទ្ធផល...</div>`;
+
+      // Step 6: Quiz
+      renderQuiz(lesson);
+
+      // Prev/Next Buttons
+      document.getElementById("prevLessonBtn").disabled = id <= 1;
+      document.getElementById("nextLessonBtn").disabled = id >= 136;
+    }
+
+    function renderQuiz(lesson) {
+      const q = lesson.quiz;
+      const container = document.getElementById("quizContainer");
+      container.innerHTML = `
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+          <p class="font-medium text-slate-900 dark:text-white text-sm sm:text-base mb-3">សំណួរ៖ ${q.question}</p>
+          <div class="space-y-2" id="quizOptionsList">
+            ${q.options.map((opt, idx) => `
+              <button onclick="checkQuizAnswer(${idx})" class="quiz-opt-btn w-full text-left p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-pg font-normal text-xs sm:text-sm transition flex items-center gap-3">
+                <span class="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-medium flex items-center justify-center shrink-0">${['ក', 'ខ', 'គ', 'ឃ'][idx]}</span>
+                <span>${escapeHtml(opt)}</span>
+              </button>
+            `).join("")}
+          </div>
+          <div id="quizFeedback" class="mt-3 hidden"></div>
+        </div>
+      `;
+    }
+
+    function checkQuizAnswer(selectedIndex) {
+      const lesson = getLessonData(currentLessonId);
+      const q = lesson.quiz;
+      const btns = document.querySelectorAll(".quiz-opt-btn");
+      const feedback = document.getElementById("quizFeedback");
+
+      btns.forEach((btn, idx) => {
+        btn.classList.remove("border-emerald-500", "bg-emerald-500/10", "border-rose-500", "bg-rose-500/10");
+        if (idx === q.correct) {
+          btn.classList.add("border-emerald-500", "bg-emerald-500/10");
+        } else if (idx === selectedIndex && idx !== q.correct) {
+          btn.classList.add("border-rose-500", "bg-rose-500/10");
+        }
+      });
+
+      feedback.classList.remove("hidden");
+      if (selectedIndex === q.correct) {
+        completedLessons.add(currentLessonId);
+        saveState();
+        updateProgressUI();
+        renderLesson(currentLessonId);
+        renderSidebar(document.getElementById("topicSearchInput").value);
+        // Re-apply feedback visibility after renderLesson re-renders quiz
+        const updatedFeedback = document.getElementById("quizFeedback");
+        const updatedBtns = document.querySelectorAll(".quiz-opt-btn");
+        if (updatedBtns[q.correct]) {
+          updatedBtns[q.correct].classList.add("border-emerald-500", "bg-emerald-500/10");
+        }
+        if (updatedFeedback) {
+          updatedFeedback.classList.remove("hidden");
+          updatedFeedback.innerHTML = `
+            <div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm">
+              <strong>✓ ត្រឹមត្រូវ!</strong> ${escapeHtml(q.explanation)}
+            </div>
+          `;
+        }
+        showToast("អបអរសាទរ! អ្នកបានឆ្លើយត្រឹមត្រូវ និងបញ្ចប់មេរៀននេះហើយ។");
+      } else {
+        feedback.innerHTML = `
+          <div class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs sm:text-sm">
+            <strong>✗ មិនទាន់ត្រឹមត្រូវទេ!</strong> សូមព្យាយាមជ្រើសរើសចម្លើយម្តងទៀត។
+          </div>
+        `;
+      }
+    }
+
+    // Helper Utilities (SQL Syntax Highlighting, Clipboard Copy, Toast, HTML Escape)
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function highlightSQL(code) {
+      let escaped = escapeHtml(code);
+      // Highlight SQL comments (-- ...)
+      escaped = escaped.replace(/(--.*$)/gm, '<span class="sql-cmt">$1</span>');
+      // Highlight strings ('...')
+      escaped = escaped.replace(/(&#039;[^&#]*&#039;)/g, '<span class="sql-str">$1</span>');
+      // Highlight SQL Keywords
+      const keywords = /\b(SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|DROP|ALTER|TABLE|DATABASE|INDEX|VIEW|MATERIALIZED|PRIMARY|KEY|FOREIGN|REFERENCES|UNIQUE|NOT|NULL|DEFAULT|CHECK|AS|ON|JOIN|INNER|LEFT|RIGHT|FULL|OUTER|CROSS|UNION|ALL|INTERSECT|EXCEPT|GROUP|BY|HAVING|ORDER|ASC|DESC|LIMIT|OFFSET|DISTINCT|CASE|WHEN|THEN|ELSE|END|AND|OR|IN|BETWEEN|LIKE|ILIKE|IS|EXISTS|WITH|OVER|PARTITION|RETURNING|GENERATED|ALWAYS|IDENTITY|BEGIN|COMMIT|ROLLBACK|SAVEPOINT|FUNCTION|RETURNS|LANGUAGE|DECLARE|IF|LOOP|FOR|WHILE|PROCEDURE|TRIGGER|GRANT|REVOKE|ROLE|USER|EXPLAIN|ANALYZE|VACUUM|TRUNCATE|SHOW|USE|FILTER)\b/gi;
+      escaped = escaped.replace(keywords, '<span class="sql-kw">$1</span>');
+      // Highlight Data Types
+      const types = /\b(INT|INTEGER|BIGINT|SMALLINT|VARCHAR|TEXT|CHAR|BOOLEAN|BOOL|NUMERIC|DECIMAL|REAL|FLOAT|DOUBLE|DATE|TIMESTAMP|TIMESTAMPTZ|TIME|INTERVAL|UUID|JSON|JSONB|ARRAY|SERIAL)\b/gi;
+      escaped = escaped.replace(types, '<span class="sql-type">$1</span>');
+      // Highlight Functions
+      const funcs = /\b(COUNT|SUM|AVG|MIN|MAX|COALESCE|NULLIF|ROW_NUMBER|RANK|DENSE_RANK|LAG|LEAD|CONCAT|UPPER|LOWER|TRIM|SUBSTRING|ROUND|NOW|CURRENT_DATE|AGE|EXTRACT|DATE_TRUNC|LAST_INSERT_ID|JSON_EXTRACT)\b/gi;
+      escaped = escaped.replace(funcs, '<span class="sql-fn">$1</span>');
+      return escaped;
+    }
+
+    function copyCode(textareaId, btnEl) {
+      const textarea = document.getElementById(textareaId);
+      if (!textarea) return;
+      textarea.classList.remove("hidden");
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("បានចម្លងកូដ SQL ទៅកាន់ Clipboard រួចរាល់!");
+        if (btnEl) {
+          const span = btnEl.querySelector("span");
+          if (span) {
+            const orig = span.textContent;
+            span.textContent = "បានចម្លង ✓";
+            setTimeout(() => { span.textContent = orig; }, 1800);
+          }
+        }
+      } catch (err) {
+        showToast("មិនអាចចម្លងកូដបានទេ។");
+      }
+      textarea.classList.add("hidden");
+    }
+
+    let toastTimeout = null;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toastMsg");
+      if (!toast || !toastMsg) return;
+      toastMsg.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      toast.classList.remove("translate-y-20", "opacity-0");
+      toast.classList.add("translate-y-0", "opacity-100");
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add("translate-y-20", "opacity-0");
+        toast.classList.remove("translate-y-0", "opacity-100");
+      }, 2800);
+    }
+
+    // Responsive Sidebar Controls (Desktop Collapsible & Mobile Drawer)
+    const sidebar = document.getElementById("sidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    const lessonContainer = document.getElementById("lessonContainer");
+    let isDesktopSidebarCollapsed = false;
+
+    function openSidebar() {
+      if (window.innerWidth >= 1024) {
+        isDesktopSidebarCollapsed = false;
+        sidebar.classList.remove("lg:w-0", "lg:border-none");
+        sidebar.classList.add("lg:w-80");
+        lessonContainer.classList.remove("max-w-6xl");
+        lessonContainer.classList.add("max-w-5xl");
+      } else {
+        sidebar.classList.remove("-translate-x-full");
+        backdrop.classList.remove("hidden");
+      }
+    }
+
+    function closeMobileSidebar() {
+      sidebar.classList.add("-translate-x-full");
+      backdrop.classList.add("hidden");
+    }
+
+    document.getElementById("sidebarToggleBtn").addEventListener("click", () => {
+      if (window.innerWidth >= 1024) {
+        isDesktopSidebarCollapsed = !isDesktopSidebarCollapsed;
+        if (isDesktopSidebarCollapsed) {
+          sidebar.classList.remove("lg:w-80");
+          sidebar.classList.add("lg:w-0", "lg:border-none");
+          lessonContainer.classList.remove("max-w-5xl");
+          lessonContainer.classList.add("max-w-6xl");
+        } else {
+          sidebar.classList.remove("lg:w-0", "lg:border-none");
+          sidebar.classList.add("lg:w-80");
+          lessonContainer.classList.remove("max-w-6xl");
+          lessonContainer.classList.add("max-w-5xl");
+        }
+      } else {
+        const isClosed = sidebar.classList.contains("-translate-x-full");
+        if (isClosed) {
+          openSidebar();
+        } else {
+          closeMobileSidebar();
+        }
+      }
+    });
+
+    backdrop.addEventListener("click", closeMobileSidebar);
+
+    // Quick Search Trigger (Navbar button & Ctrl+K / Cmd+K)
+    function focusSidebarSearch() {
+      openSidebar();
+      setTimeout(() => {
+        const input = document.getElementById("topicSearchInput");
+        input.focus();
+        input.select();
+      }, 150);
+    }
+
+    const quickSearchBtn = document.getElementById("quickSearchFocusBtn");
+    if (quickSearchBtn) {
+      quickSearchBtn.addEventListener("click", focusSidebarSearch);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        focusSidebarSearch();
+      }
+    });
+
+    // Sync state on viewport resize between Mobile and Desktop
+    window.addEventListener("resize", () => {
+      if (window.innerWidth >= 1024) {
+        backdrop.classList.add("hidden");
+        sidebar.classList.remove("-translate-x-full");
+      } else {
+        sidebar.classList.remove("lg:w-0", "lg:border-none");
+        sidebar.classList.add("lg:w-80");
+        if (!backdrop.classList.contains("hidden")) {
+          sidebar.classList.remove("-translate-x-full");
+        } else {
+          sidebar.classList.add("-translate-x-full");
+        }
+      }
+    });
+
+    // Search Input
+    document.getElementById("topicSearchInput").addEventListener("input", (e) => {
+      renderSidebar(e.target.value);
+    });
+
+    // Theme Toggle
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+    });
+
+    // Compare Modal
+    const compareModal = document.getElementById("compareModal");
+    document.getElementById("openCompareModalBtn").addEventListener("click", () => {
+      compareModal.classList.remove("hidden");
+      compareModal.classList.add("flex");
+    });
+    document.getElementById("closeCompareModalBtn").addEventListener("click", () => {
+      compareModal.classList.add("hidden");
+      compareModal.classList.remove("flex");
+    });
+    compareModal.addEventListener("click", (e) => {
+      if (e.target === compareModal) {
+        compareModal.classList.add("hidden");
+        compareModal.classList.remove("flex");
+      }
+    });
+
+    // Reset Progress (Inline confirmation without confirm())
+    let resetConfirmState = false;
+    document.getElementById("resetProgressBtn").addEventListener("click", function () {
+      if (!resetConfirmState) {
+        resetConfirmState = true;
+        this.textContent = "ចុចម្តងទៀតដើម្បីបញ្ជាក់ការលុប!";
+        setTimeout(() => {
+          resetConfirmState = false;
+          this.textContent = "កំណត់វឌ្ឍនភាពឡើងវិញ";
+        }, 3500);
+      } else {
+        completedLessons.clear();
+        saveState();
+        updateProgressUI();
+        renderLesson(currentLessonId);
+        renderSidebar();
+        resetConfirmState = false;
+        this.textContent = "កំណត់វឌ្ឍនភាពឡើងវិញ";
+        showToast("បានកំណត់វឌ្ឍនភាពសិក្សាឡើងវិញ!");
+      }
+    });
+
+    // Initialize Application on Load
+    window.addEventListener("DOMContentLoaded", () => {
+      updateProgressUI();
+      renderSidebar();
+      renderLesson(currentLessonId);
+      initSqlEngine();
+    });
+  </script>
+</body>
+</html>
